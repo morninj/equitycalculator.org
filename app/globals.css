@@ -1,0 +1,157 @@
+/* Design tokens — see DESIGN.md (Stripe-restrained). Light-only v1. */
+:root {
+  --canvas: #f6f8fa;
+  --surface: #ffffff;
+  --border: #e3e8ee;
+  --text: #1a1f36;
+  --text-muted: #697386;
+  --accent: #3b5bdb;
+  --accent-weak: #eef2fc;
+  --positive: #1e874b;
+  --cliff-text: #b42318;
+  --cliff-bg: #fef3f2;
+
+  --radius-input: 6px;
+  --radius-card: 8px;
+
+  --sp-2xs: 2px;
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 16px;
+  --sp-lg: 24px;
+  --sp-xl: 32px;
+  --sp-2xl: 48px;
+  --sp-3xl: 64px;
+
+  --maxw: 880px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Every number aligns. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--accent);
+}
+
+.wrap {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--sp-2xl) var(--sp-lg) var(--sp-3xl);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--sp-lg);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.label {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-xs);
+}
+
+.field {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+}
+
+.field:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-input);
+  padding: 10px 16px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.btn:hover {
+  filter: brightness(0.95);
+}
+
+.btn-ghost {
+  color: var(--accent);
+  background: var(--accent-weak);
+}
+
+.pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 9999px;
+}
+
+.pill-cliff {
+  color: var(--cliff-text);
+  background: var(--cliff-bg);
+}
+
+.info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  cursor: help;
+  vertical-align: middle;
+}
