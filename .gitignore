@@ -13,3 +13,12 @@
 
 # gstack writes local session-state markers here; they are per-machine, not source.
 /.claude/skills/gstack/.feature-prompted-*
+
+# Next.js app
+/node_modules/
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+.vercel
