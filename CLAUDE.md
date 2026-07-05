@@ -26,3 +26,9 @@ Key routing rules:
 - Skeptical user feedback, "would someone use this", "poke holes", "tear apart" → invoke skeptical-user-review
 - Launch readiness, "are we ready to launch", "what's left before launch", go/no-go before going live → invoke launch-review
 - Full review pipeline, "autoplan", "run all plan reviews" → invoke autoplan
+
+## Design System
+Always read DESIGN.md before making any visual or UI decisions.
+All font choices, colors, spacing, and aesthetic direction are defined there.
+Do not deviate without explicit user approval.
+In QA mode, flag any code that doesn't match DESIGN.md.
