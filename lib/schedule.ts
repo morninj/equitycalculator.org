@@ -37,7 +37,13 @@ export type Series = {
   cumulativeValue: number[];
 };
 
-export type GrantSeries = Series & { id: string; name: string };
+// Per-grant series also carries unrounded ("raw") monthly vested shares, which
+// downstream what-if math needs to re-price each grant against its own strike.
+export type GrantSeries = Series & {
+  id: string;
+  name: string;
+  monthlyRawShares: number[];
+};
 
 export type CombinedColumn = { absMonth: number; label: string };
 
@@ -153,6 +159,7 @@ export function buildCombinedSchedule(
       grants: inputs.grants.map((g) => ({
         id: g.id,
         name: g.name,
+        monthlyRawShares: [],
         ...emptySeries(),
       })),
       totals: emptySeries(),
@@ -183,6 +190,7 @@ export function buildCombinedSchedule(
     const cumulativeValue: number[] = [];
     const monthlyShares: number[] = [];
     const monthlyValue: number[] = [];
+    const monthlyRawShares: number[] = [];
 
     let prev = 0; // rounded cumulative shares (for share counts)
     let prevRaw = 0; // unrounded cumulative shares (for dollar values)
@@ -190,13 +198,15 @@ export function buildCombinedSchedule(
       const cum = cumulativeAt(g, span, col.absMonth);
       const cumRaw = cumulativeAt(g, span, col.absMonth, true);
       const monthly = cum - prev;
+      const monthlyRaw = cumRaw - prevRaw;
       const value = cumRaw * gain;
-      const monthlyVal = (cumRaw - prevRaw) * gain;
+      const monthlyVal = monthlyRaw * gain;
 
       cumulativeShares.push(cum);
       cumulativeValue.push(value);
       monthlyShares.push(monthly);
       monthlyValue.push(monthlyVal);
+      monthlyRawShares.push(monthlyRaw);
       prev = cum;
       prevRaw = cumRaw;
 
@@ -213,6 +223,7 @@ export function buildCombinedSchedule(
       monthlyValue,
       cumulativeShares,
       cumulativeValue,
+      monthlyRawShares,
     };
   });
 

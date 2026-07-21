@@ -1,12 +1,24 @@
+"use client";
+
+import { useRef } from "react";
 import { formatShares, formatValue } from "@/lib/format";
+import { todayISO } from "@/lib/grants";
 import type { CombinedSchedule, Series } from "@/lib/schedule";
+import { absoluteMonth } from "@/lib/vesting";
+
+// Highlight class for the cell at the current-month column, or undefined.
+function currentCol(i: number, currentIndex: number): string | undefined {
+  return i === currentIndex ? "col-current" : undefined;
+}
 
 function SeriesRows({
   series,
   colCount,
+  currentIndex,
 }: {
   series: Series;
   colCount: number;
+  currentIndex: number;
 }) {
   const cols = Array.from({ length: colCount }, (_, i) => i);
   return (
@@ -14,37 +26,53 @@ function SeriesRows({
       <tr>
         <th scope="row">Monthly shares</th>
         {cols.map((i) => (
-          <td key={i}>{formatShares(series.monthlyShares[i])}</td>
+          <td key={i} className={currentCol(i, currentIndex)}>
+            {formatShares(series.monthlyShares[i])}
+          </td>
         ))}
       </tr>
       <tr>
         <th scope="row">Monthly value</th>
         {cols.map((i) => (
-          <td key={i}>{formatValue(series.monthlyValue[i])}</td>
+          <td key={i} className={currentCol(i, currentIndex)}>
+            {formatValue(series.monthlyValue[i])}
+          </td>
         ))}
       </tr>
       <tr>
         <th scope="row">Cumulative shares</th>
         {cols.map((i) => (
-          <td key={i}>{formatShares(series.cumulativeShares[i])}</td>
+          <td key={i} className={currentCol(i, currentIndex)}>
+            {formatShares(series.cumulativeShares[i])}
+          </td>
         ))}
       </tr>
       <tr>
         <th scope="row">Cumulative value</th>
         {cols.map((i) => (
-          <td key={i}>{formatValue(series.cumulativeValue[i])}</td>
+          <td key={i} className={currentCol(i, currentIndex)}>
+            {formatValue(series.cumulativeValue[i])}
+          </td>
         ))}
       </tr>
     </>
   );
 }
 
-function SectionBand({ label, colCount }: { label: string; colCount: number }) {
+function SectionBand({
+  label,
+  colCount,
+  currentIndex,
+}: {
+  label: string;
+  colCount: number;
+  currentIndex: number;
+}) {
   return (
     <tr className="section-row">
       <th scope="row">{label}</th>
       {Array.from({ length: colCount }, (_, i) => (
-        <td key={i} />
+        <td key={i} className={currentCol(i, currentIndex)} />
       ))}
     </tr>
   );
@@ -52,45 +80,99 @@ function SectionBand({ label, colCount }: { label: string; colCount: number }) {
 
 export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
   const { columns, grants, totals } = schedule;
-
-  if (columns.length === 0) {
-    return (
-      <p className="table-empty">
-        Enter a vesting date to see the vesting schedule.
-      </p>
-    );
-  }
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const colCount = columns.length;
 
+  // The column for the current calendar month, if it falls within the schedule.
+  const currentAbs = absoluteMonth(todayISO());
+  const currentIndex =
+    currentAbs === null
+      ? -1
+      : columns.findIndex((c) => c.absMonth === currentAbs);
+
+  function goToCurrentMonth() {
+    const container = scrollRef.current;
+    if (!container) return;
+    const cell = container.querySelector<HTMLElement>("[data-current-month]");
+    if (!cell) return;
+    const containerRect = container.getBoundingClientRect();
+    const cellRect = cell.getBoundingClientRect();
+    // Center the current-month column within the scroll viewport.
+    const left =
+      container.scrollLeft +
+      (cellRect.left - containerRect.left) -
+      container.clientWidth / 2 +
+      cellRect.width / 2;
+    container.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }
+
   return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" />
-            {columns.map((col) => (
-              <th key={col.absMonth} scope="col">
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-
-        {grants.map((g) => (
-          <tbody key={g.id} className="grant-group">
-            <SectionBand label={g.name || g.id} colCount={colCount} />
-            <SeriesRows series={g} colCount={colCount} />
-          </tbody>
-        ))}
-
-        {grants.length > 1 && (
-          <tbody className="totals-group">
-            <SectionBand label="Portfolio total" colCount={colCount} />
-            <SeriesRows series={totals} colCount={colCount} />
-          </tbody>
+    <>
+      <div className="panel-head">
+        <h2>Vesting schedule</h2>
+        {currentIndex >= 0 && (
+          <button type="button" className="link-btn" onClick={goToCurrentMonth}>
+            Go to this month
+          </button>
         )}
-      </table>
-    </div>
+      </div>
+
+      {colCount === 0 ? (
+        <p className="table-empty">
+          Enter a vesting date to see the vesting schedule.
+        </p>
+      ) : (
+        <div className="table-scroll" ref={scrollRef}>
+          <table>
+            <thead>
+            <tr>
+              <th scope="col" />
+              {columns.map((col, i) => (
+                <th
+                  key={col.absMonth}
+                  scope="col"
+                  className={currentCol(i, currentIndex)}
+                  data-current-month={i === currentIndex ? "" : undefined}
+                >
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+
+          {grants.map((g) => (
+            <tbody key={g.id} className="grant-group">
+              <SectionBand
+                label={g.name || g.id}
+                colCount={colCount}
+                currentIndex={currentIndex}
+              />
+              <SeriesRows
+                series={g}
+                colCount={colCount}
+                currentIndex={currentIndex}
+              />
+            </tbody>
+          ))}
+
+          {grants.length > 1 && (
+            <tbody className="totals-group">
+              <SectionBand
+                label="Portfolio total"
+                colCount={colCount}
+                currentIndex={currentIndex}
+              />
+              <SeriesRows
+                series={totals}
+                colCount={colCount}
+                currentIndex={currentIndex}
+              />
+            </tbody>
+          )}
+          </table>
+        </div>
+      )}
+    </>
   );
 }
