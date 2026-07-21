@@ -1,0 +1,210 @@
+import { expect, test } from "bun:test";
+import {
+  annualEquityByYear,
+  buildCombinedSchedule,
+  type CombinedGrantInput,
+} from "./schedule";
+
+const timeBased = (
+  over: Partial<CombinedGrantInput> = {}
+): CombinedGrantInput => ({
+  id: "g1",
+  name: "es-1",
+  grantType: "time-based",
+  totalShares: 50000,
+  strikePrice: 1,
+  startDate: "2022-04-01",
+  cliffMonths: 12,
+  cliffPercent: 25,
+  durationMonths: 48,
+  cadenceMonths: 1,
+  vestingDate: "",
+  ...over,
+});
+
+const milestone = (
+  over: Partial<CombinedGrantInput> = {}
+): CombinedGrantInput => ({
+  id: "m1",
+  name: "ms-1",
+  grantType: "milestone",
+  totalShares: 10000,
+  strikePrice: 1,
+  startDate: "",
+  cliffMonths: 0,
+  cliffPercent: 0,
+  durationMonths: 0,
+  cadenceMonths: 1,
+  vestingDate: "2023-01-01",
+  ...over,
+});
+
+test("a single time-based grant spans start through duration", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased()],
+  });
+
+  expect(s.columns.length).toBe(49); // 0..48 inclusive
+  expect(s.columns[0].label).toBe("April 2022");
+  expect(s.grants[0].cumulativeShares[0]).toBe(0);
+  expect(s.grants[0].cumulativeShares[12]).toBe(12500); // 25% cliff
+  expect(s.grants[0].cumulativeValue[12]).toBe(50000); // × ($5 − $1)
+  expect(s.grants[0].cumulativeShares[48]).toBe(50000);
+});
+
+test("grants with different starts share one timeline, each zero before its start", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [
+      timeBased({ id: "a", name: "a", startDate: "2022-04-01" }),
+      timeBased({ id: "b", name: "b", startDate: "2022-07-01" }),
+    ],
+  });
+
+  // Timeline starts at the earliest grant.
+  expect(s.columns[0].label).toBe("April 2022");
+  // Grant b (starts July) is zero for the first three columns (Apr, May, Jun).
+  expect(s.grants[1].cumulativeShares[0]).toBe(0);
+  expect(s.grants[1].cumulativeShares[2]).toBe(0);
+  // Grant b's cliff lands 12 months after July 2022 = July 2023 = column index 15.
+  const julyIdx = s.columns.findIndex((c) => c.label === "July 2023");
+  expect(julyIdx).toBe(15);
+  expect(s.grants[1].cumulativeShares[julyIdx]).toBe(12500);
+});
+
+test("totals sum every grant per column", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [
+      timeBased({ id: "a", name: "a" }),
+      timeBased({ id: "b", name: "b" }),
+    ],
+  });
+
+  s.columns.forEach((_, i) => {
+    expect(s.totals.cumulativeShares[i]).toBe(
+      s.grants[0].cumulativeShares[i] + s.grants[1].cumulativeShares[i]
+    );
+    expect(s.totals.cumulativeValue[i]).toBe(
+      s.grants[0].cumulativeValue[i] + s.grants[1].cumulativeValue[i]
+    );
+  });
+  // Fully vested total at the end: two 50k grants.
+  expect(s.totals.cumulativeShares[s.columns.length - 1]).toBe(100000);
+});
+
+test("milestone grant vests all-or-nothing on its month", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [milestone()],
+  });
+
+  expect(s.columns.length).toBe(1);
+  expect(s.columns[0].label).toBe("January 2023");
+  expect(s.grants[0].monthlyShares[0]).toBe(10000);
+  expect(s.grants[0].cumulativeShares[0]).toBe(10000);
+  expect(s.grants[0].cumulativeValue[0]).toBe(40000); // 10000 × ($5 − $1)
+});
+
+test("monthly rows are the per-column delta of the cumulative rows", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased()],
+  });
+
+  let running = 0;
+  s.grants[0].monthlyShares.forEach((m, i) => {
+    running += m;
+    expect(running).toBe(s.grants[0].cumulativeShares[i]);
+  });
+});
+
+test("no valid dates yields no columns", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ startDate: "" })],
+  });
+  expect(s.columns).toEqual([]);
+  expect(s.grants[0].cumulativeShares).toEqual([]);
+});
+
+test("annual equity sums monthly value per calendar year", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ startDate: "2022-04-01" })],
+  });
+  const annual = annualEquityByYear(s);
+
+  // Contiguous years from 2022 (start) through 2026 (end of 48-month vest).
+  expect(annual.map((a) => a.year)).toEqual([2022, 2023, 2024, 2025, 2026]);
+  // Nothing vests in 2022 (pre-cliff), so shares and equity are 0 that year.
+  expect(annual[0].shares).toBe(0);
+  expect(annual[0].equity).toBe(0);
+  // The annual equity sums to the final cumulative value ($200,000).
+  const totalEquity = annual.reduce((sum, a) => sum + a.equity, 0);
+  expect(totalEquity).toBeCloseTo(s.totals.cumulativeValue.at(-1) as number, 6);
+  expect(totalEquity).toBe(200000);
+  // The annual shares sum to the full grant (50,000 shares).
+  const totalShares = annual.reduce((sum, a) => sum + a.shares, 0);
+  expect(totalShares).toBe(50000);
+});
+
+test("a half-typed year does not blow up the timeline (freeze bug)", () => {
+  // Grant B's date is mid-edit with a 2-digit year (0002) — must be ignored,
+  // so the timeline stays bounded to grant A instead of ~24,000 columns.
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [
+      timeBased({ id: "a", name: "a", startDate: "2022-04-01" }),
+      timeBased({ id: "b", name: "b", startDate: "0002-04-02" }),
+    ],
+  });
+  expect(s.columns.length).toBe(49); // only grant A spans the timeline
+  expect(s.grants[1].cumulativeShares.every((n) => n === 0)).toBe(true);
+});
+
+test("column count is capped even with an absurd duration", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ durationMonths: 999999 })],
+  });
+  expect(s.columns.length).toBeLessThanOrEqual(1200);
+});
+
+test("monthly value is smooth (from unrounded shares), not wobbling", () => {
+  // ES-75-like: 20,000 shares over 48 months, $8.16 spread → a clean $3,400/mo.
+  // Value comes from fractional shares, so every active month is identical even
+  // though the rounded monthly share counts alternate 417/416.
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 8.36,
+    grants: [
+      timeBased({
+        totalShares: 20000,
+        strikePrice: 0.2,
+        cliffMonths: 0,
+        cliffPercent: 0,
+        durationMonths: 48,
+        startDate: "2023-04-01",
+      }),
+    ],
+  });
+
+  const active = s.grants[0].monthlyValue.filter((v) => v > 0);
+  expect(active.length).toBe(48);
+  for (const v of active) {
+    expect(v).toBeCloseTo(3400, 6);
+  }
+  // Share counts still round to whole shares and wobble.
+  const activeShares = s.grants[0].monthlyShares.filter((n) => n > 0);
+  expect(activeShares).toContain(417);
+  expect(activeShares).toContain(416);
+});
+
+test("annual equity is empty when there is no schedule", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ startDate: "" })],
+  });
+  expect(annualEquityByYear(s)).toEqual([]);
+});

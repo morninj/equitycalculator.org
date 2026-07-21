@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Equity Calculator — what your startup options could be worth",
-  description:
-    "An honest, pre-tax estimate of your startup stock options across exit scenarios. No login, no tracking.",
+  title: "equitycalculator.org",
+  description: "Illustrative value calculator for startup equity option grants.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );
