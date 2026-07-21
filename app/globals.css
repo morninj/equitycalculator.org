@@ -596,6 +596,17 @@ thead th:first-child {
   stroke-width: 2;
 }
 
+/* Line styles per series so they read apart even in grayscale: equity dotted,
+   cash dashed, total solid. */
+.chart-series--equity .chart-line {
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+
+.chart-series--cash .chart-line {
+  stroke-dasharray: 6 4;
+}
+
 .chart-dot {
   fill: currentColor;
   stroke: none;
@@ -623,6 +634,15 @@ thead th:first-child {
   width: 14px;
   height: 0;
   border-top: 2px solid currentColor;
+}
+
+/* Legend swatches mirror each series' line style. */
+.chart-series--equity .chart-swatch {
+  border-top-style: dotted;
+}
+
+.chart-series--cash .chart-swatch {
+  border-top-style: dashed;
 }
 
 /* Hypothetical matrix: the valuation context row under the multiplier headers
