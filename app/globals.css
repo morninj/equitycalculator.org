@@ -64,6 +64,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 12px;
 }
 
 h2 {
@@ -466,13 +467,6 @@ thead th:first-child {
 
 thead th.col-current {
   border-bottom-color: var(--ink);
-}
-
-/* "Go to this month" toolbar above the schedule. */
-.table-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 6px;
 }
 
 .link-btn {

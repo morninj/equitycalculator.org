@@ -82,14 +82,6 @@ export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
   const { columns, grants, totals } = schedule;
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  if (columns.length === 0) {
-    return (
-      <p className="table-empty">
-        Enter a vesting date to see the vesting schedule.
-      </p>
-    );
-  }
-
   const colCount = columns.length;
 
   // The column for the current calendar month, if it falls within the schedule.
@@ -117,20 +109,23 @@ export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
 
   return (
     <>
-      {currentIndex >= 0 && (
-        <div className="table-toolbar">
-          <button
-            type="button"
-            className="link-btn"
-            onClick={goToCurrentMonth}
-          >
+      <div className="panel-head">
+        <h2>Vesting schedule</h2>
+        {currentIndex >= 0 && (
+          <button type="button" className="link-btn" onClick={goToCurrentMonth}>
             Go to this month
           </button>
-        </div>
-      )}
-      <div className="table-scroll" ref={scrollRef}>
-        <table>
-          <thead>
+        )}
+      </div>
+
+      {colCount === 0 ? (
+        <p className="table-empty">
+          Enter a vesting date to see the vesting schedule.
+        </p>
+      ) : (
+        <div className="table-scroll" ref={scrollRef}>
+          <table>
+            <thead>
             <tr>
               <th scope="col" />
               {columns.map((col, i) => (
@@ -175,8 +170,9 @@ export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
               />
             </tbody>
           )}
-        </table>
-      </div>
+          </table>
+        </div>
+      )}
     </>
   );
 }

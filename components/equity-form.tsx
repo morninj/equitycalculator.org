@@ -239,7 +239,6 @@ export function EquityForm() {
       </section>
 
       <section className="panel">
-        <h2>Vesting schedule</h2>
         <PortfolioTable schedule={schedule} />
       </section>
 
