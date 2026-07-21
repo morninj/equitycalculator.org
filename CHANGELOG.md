@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0]
+
+- Each grant card now shows its current share value and fully diluted % (the grant's shares as a share of the company's fully diluted count), side by side in the grant. Both are editable: type a dollar value or an ownership percentage and the grant's share count updates to match.
+- Underwater grants (strike above the preferred price) show a correctly signed negative value.
+- Added a totals summary below the grants list, shown when you have more than one grant: total share count and total fully diluted % across every grant.
+
 ## [0.3.0]
 
 - Hypothetical equity table: a "Dilution" row under each scenario lets you discount your equity by the ownership you expect to give up to future funding rounds. Defaults to 20% on the upside columns and 0% on Current, editable per column, applied as a flat (non-compounding) haircut.

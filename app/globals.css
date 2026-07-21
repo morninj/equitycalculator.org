@@ -139,47 +139,75 @@ h2 {
   vertical-align: middle;
 }
 
-/* The total-value cell stacks its label and value, pushing the value to the
-   bottom so it lines up with the input fields in the same row. */
+/* The two editable totals (value + fully diluted %) share one grid cell, side by
+   side, so the cell stays exactly as tall as a single-input cell in its row. */
 .field-total {
+  display: flex;
+  gap: 8px;
+}
+
+.field-total-item {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.field-total .field-value {
-  margin-top: auto;
-}
-
-/* Milestone grants have only one field in the second row, so the total-value
-   cell spans the full width to keep the grid filled. */
+/* Milestone grants have no second-row fields, so the totals cell spans the full
+   width to keep the grid filled (its two items simply get more room). */
 .field-total-wide {
   grid-column: 1 / -1;
 }
 
-/* A label allowed to wrap (rather than ellipsis-truncate) when its text is too
-   long for the cell — e.g. "Total share value (at current valuation)". Tight
-   line-height keeps a two-line label from stretching its grid row. */
-.label-wrap {
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.15;
+/* Compress the chrome so both a "$" value and a "%" both fit the narrow cell:
+   drop the inner padding and shrink the sign glyphs. */
+.field-total .money-input,
+.field-total .percent-input {
+  padding: 0 6px;
+  gap: 2px;
 }
 
-/* When the value's label wraps to two lines (narrow columns), keep the value
-   itself compact so this cell doesn't grow taller than the input cells and
-   stretch the row. */
-.field-grid p:has(.label-wrap) .field-value {
-  line-height: 1;
-  padding: 0;
+.field-total .money-sign,
+.field-total .percent-sign {
+  font-size: 12px;
 }
 
-/* Read-only computed value (Total share value). Line-height matches an input's
-   so this cell isn't taller than its row's input cells (which would stretch the
-   whole row and leave dead space below the shorter cells). */
-.field-value {
-  display: block;
-  padding: 4px 0;
-  line-height: 1.2;
+/* Fully diluted % reads left-to-right like the value beside it, rather than the
+   right-aligned style used in the annual dilution row. */
+.field-total .percent-input {
+  justify-content: flex-start;
+}
+
+.field-total .percent-input input {
+  text-align: left;
+}
+
+/* The grants panel carries its own bottom rhythm below (grant cards / totals
+   already add their own top spacing), so trim its bottom padding. */
+.grants-panel {
+  padding-bottom: 8px;
+}
+
+/* Combined ownership across all grants — a summary strip below the grant cards. */
+.grants-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-top: 24px;
+}
+
+.grants-total-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.grants-total-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.grants-total-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -838,9 +866,9 @@ thead th.col-current {
     grid-column: 1 / -1;
   }
 
-  /* The "Total share value" readout spans the row so no empty cell dangles when
-     an odd field count leaves a gap in the two-column grid. */
-  .field-grid p:has(.field-value) {
+  /* The totals cell spans the row so no empty cell dangles when an odd field
+     count leaves a gap in the two-column grid (its two items get more room). */
+  .field-total {
     grid-column: 1 / -1;
   }
 

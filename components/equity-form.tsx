@@ -14,7 +14,7 @@ import {
   todayISO,
 } from "@/lib/grants";
 import { annualEquityByYear, buildCombinedSchedule } from "@/lib/schedule";
-import { groupDigits, stripDigits } from "@/lib/format";
+import { formatPercent, formatShares, groupDigits, stripDigits } from "@/lib/format";
 import { HypotheticalEquity } from "@/components/hypothetical-equity";
 import { DisclaimerText } from "@/components/disclaimer-text";
 import {
@@ -234,6 +234,16 @@ export function EquityForm() {
     (Number(options.preferredPricePerShare) || 0) *
     (Number(options.fullyDilutedShares) || 0);
 
+  // Combined ownership across every grant, shown at the foot of the grants list
+  // once there's more than one grant to add up.
+  const totalGrantShares = grants.reduce(
+    (sum, g) => sum + (Number(g.totalShares) || 0),
+    0
+  );
+  const fdSharesTotal = Number(options.fullyDilutedShares) || 0;
+  const totalGrantFdFraction =
+    fdSharesTotal > 0 ? totalGrantShares / fdSharesTotal : 0;
+
   // Vested equity value per year at a range of share-price multipliers, plus a
   // final user-editable custom column.
   const multipliers = [
@@ -249,7 +259,7 @@ export function EquityForm() {
 
   return (
     <div className="grant-form">
-      <section className="panel">
+      <section className="panel grants-panel">
         <div className="panel-head">
           <h2>Grants</h2>
           <button type="button" className="btn-add" onClick={addGrant}>
@@ -263,11 +273,31 @@ export function EquityForm() {
             grant={grant}
             index={i}
             preferredPricePerShare={options.preferredPricePerShare}
+            fullyDilutedShares={options.fullyDilutedShares}
             onChange={(field, value) => updateGrant(i, field, value)}
             onRemove={() => removeGrant(i)}
             canRemove={grants.length > 1}
           />
         ))}
+
+        {grants.length > 1 && (
+          <div className="grants-total">
+            <div className="grants-total-field">
+              <span className="grants-total-label">
+                Total share count for all grants
+              </span>
+              <span className="grants-total-value">
+                {formatShares(totalGrantShares)}
+              </span>
+            </div>
+            <div className="grants-total-field">
+              <span className="grants-total-label">Total fully diluted %</span>
+              <span className="grants-total-value">
+                {formatPercent(totalGrantFdFraction)}
+              </span>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="panel">

@@ -1,12 +1,14 @@
 "use client";
 
-import { formatValue, groupDigits, stripDigits } from "@/lib/format";
+import { useState } from "react";
+import { groupDigits, stripDigits } from "@/lib/format";
 import { type CadenceUnit, type Grant, type GrantType } from "@/lib/grants";
 
 type Props = {
   grant: Grant;
   index: number;
   preferredPricePerShare: string;
+  fullyDilutedShares: string;
   onChange: (field: keyof Grant, value: string) => void;
   onRemove: () => void;
   canRemove: boolean;
@@ -16,6 +18,7 @@ export function GrantEditor({
   grant,
   index,
   preferredPricePerShare,
+  fullyDilutedShares,
   onChange,
   onRemove,
   canRemove,
@@ -23,10 +26,80 @@ export function GrantEditor({
   // Unique field id per grant so labels and inputs don't collide across grants.
   const fid = (field: string) => `${field}-${index}`;
 
-  // Total value of the whole grant: shares × (preferred PPS − strike).
-  const totalShareValue =
-    Number(grant.totalShares) *
-    (Number(preferredPricePerShare) - Number(grant.strikePrice));
+  const shares = Number(grant.totalShares) || 0;
+
+  // Per-share gain at the current preferred price. Total share value and share
+  // count are inverses of each other through this factor, so either can drive
+  // the other (see the editable share-value field below).
+  const perShareValue =
+    Number(preferredPricePerShare) - Number(grant.strikePrice);
+  const totalShareValue = shares * perShareValue;
+
+  // This grant's slice of the company: its shares over the fully diluted total.
+  const fdShares = Number(fullyDilutedShares) || 0;
+  const fdFraction = fdShares > 0 ? shares / fdShares : 0;
+
+  // Both totals are editable and write *back* to the share count. While a field
+  // is focused we hold the raw keystrokes in a draft so decimals like "0." type
+  // cleanly; on blur we drop the draft and re-derive from the canonical shares.
+  const [valueDraft, setValueDraft] = useState<string | null>(null);
+  const [percentDraft, setPercentDraft] = useState<string | null>(null);
+
+  // Can't invert a non-positive per-share gain or a zero fully diluted count.
+  const valueEditable = perShareValue > 0;
+  const percentEditable = fdShares > 0;
+
+  function setSharesFromValue(input: string) {
+    // Whole dollars only (the readout rounds to dollars anyway), so we can strip
+    // to digits and keep the comma grouping live as the user types.
+    const digits = stripDigits(input);
+    setValueDraft(digits);
+    if (!valueEditable) return;
+    // Cleared field → clear the share count (rather than writing a literal "0").
+    if (digits === "") {
+      onChange("totalShares", "");
+      return;
+    }
+    const value = Number(digits);
+    // A pasted 300-digit number parses to Infinity; don't write "Infinity" into
+    // the share count (it would leak as "∞"/NaN through the totals and charts).
+    if (!Number.isFinite(value)) return;
+    onChange(
+      "totalShares",
+      String(Math.max(0, Math.round(value / perShareValue)))
+    );
+  }
+
+  function setSharesFromPercent(raw: string) {
+    setPercentDraft(raw);
+    if (!percentEditable) return;
+    if (raw.trim() === "") {
+      onChange("totalShares", "");
+      return;
+    }
+    const percent = Number(raw);
+    if (!Number.isFinite(percent)) return;
+    onChange(
+      "totalShares",
+      String(Math.max(0, Math.round((percent / 100) * fdShares)))
+    );
+  }
+
+  // Trim a derived percent to at most 4 decimals so tiny stakes stay readable
+  // without a long float tail ("0.5", not "0.5000000001"). With no fully diluted
+  // count to divide by, the field is blank rather than a misleading "0".
+  const percentField = !percentEditable
+    ? ""
+    : percentDraft ?? valueOrEmpty(shares, Number((fdFraction * 100).toFixed(4)));
+  // Share value shows comma-grouped whole dollars. While typing we group the raw
+  // digit draft; the derived readout uses toLocaleString so an underwater grant
+  // (strike > preferred) keeps its minus sign ("-5,000", not "5,000").
+  const shareValueField =
+    valueDraft !== null
+      ? groupDigits(valueDraft)
+      : shares > 0
+        ? Math.round(totalShareValue).toLocaleString("en-US")
+        : "";
 
   // With no cliff (0 or empty months), the "percent vested at cliff" field has
   // no meaning, so it's disabled and shows "N/A" instead of a number.
@@ -199,10 +272,45 @@ export function GrantEditor({
             grant.grantType === "milestone" ? " field-total-wide" : ""
           }`}
         >
-          <label className="label-wrap">Total share value (current)</label>
-          <span className="field-value">{formatValue(totalShareValue)}</span>
+          <span className="field-total-item">
+            <label htmlFor={fid("shareValue")}>Value</label>
+            <span className="money-input">
+              <span className="money-sign">$</span>
+              <input
+                id={fid("shareValue")}
+                type="text"
+                inputMode="numeric"
+                disabled={!valueEditable}
+                value={shareValueField}
+                onChange={(e) => setSharesFromValue(e.target.value)}
+                onBlur={() => setValueDraft(null)}
+              />
+            </span>
+          </span>
+
+          <span className="field-total-item">
+            <label htmlFor={fid("fdPercent")}>FD %</label>
+            <span className="percent-input">
+              <input
+                id={fid("fdPercent")}
+                type="text"
+                inputMode="decimal"
+                disabled={!percentEditable}
+                value={percentField}
+                onChange={(e) => setSharesFromPercent(e.target.value)}
+                onBlur={() => setPercentDraft(null)}
+              />
+              <span className="percent-sign">%</span>
+            </span>
+          </span>
         </p>
       </div>
     </section>
   );
+}
+
+// A derived readout shows blank rather than "0" when the grant has no shares, so
+// an empty grant doesn't look like a deliberate zero value.
+function valueOrEmpty(shares: number, derived: number): string {
+  return shares > 0 ? String(derived) : "";
 }
