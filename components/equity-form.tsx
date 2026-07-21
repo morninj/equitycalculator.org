@@ -236,7 +236,7 @@ export function EquityForm() {
       </section>
 
       <section className="panel">
-        <h2>Hypothetical equity value</h2>
+        <h2>Equity value at future company valuations</h2>
         <HypotheticalEquity
           matrix={hypothetical}
           baseValuation={companyValuation}

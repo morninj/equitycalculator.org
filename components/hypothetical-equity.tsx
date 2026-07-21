@@ -20,7 +20,7 @@ export function HypotheticalEquity({ matrix, baseValuation }: Props) {
   if (matrix.years.length === 0) {
     return (
       <p className="table-empty">
-        Enter a vesting date to see hypothetical equity value.
+        Enter a vesting date to see equity value at future valuations.
       </p>
     );
   }
