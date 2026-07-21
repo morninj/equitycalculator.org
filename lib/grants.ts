@@ -1,0 +1,82 @@
+// Grant/options model shared by the form and the per-grant editor.
+
+export type CadenceUnit = "months" | "quarters" | "years";
+
+export const CADENCE_UNIT_MONTHS: Record<CadenceUnit, number> = {
+  months: 1,
+  quarters: 3,
+  years: 12,
+};
+
+export type GrantType = "time-based" | "milestone";
+
+export type Grant = {
+  id: string;
+  name: string;
+  totalShares: string;
+  strikePrice: string;
+  grantType: GrantType;
+  // Time-based fields.
+  vestingStartDate: string;
+  vestingCliffMonths: string;
+  vestingCliffPercent: string;
+  vestingDurationYears: string;
+  vestingCadenceValue: string;
+  vestingCadenceUnit: CadenceUnit;
+  // Milestone field.
+  milestoneDate: string;
+};
+
+// Global company terms, shared across all grants — not tied to any one grant.
+export type Options = {
+  name: string;
+  preferredPricePerShare: string;
+};
+
+export const defaultOptions: Options = {
+  name: "",
+  preferredPricePerShare: "5.00",
+};
+
+// Today's date as "YYYY-MM-DD" in the user's local timezone.
+export function todayISO(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+// Stable ids for React keys. Deterministic at module load so the initial
+// server and client renders agree; increments only for grants added later.
+let idCounter = 0;
+function nextId(): string {
+  idCounter += 1;
+  return `g${idCounter}`;
+}
+
+// A fresh grant with the given name. Dates default to `date` (pass "" for the
+// initial render to avoid a hydration mismatch, then fill with today on mount).
+export function makeGrant(name: string, date = ""): Grant {
+  return {
+    id: nextId(),
+    name,
+    totalShares: "50000",
+    strikePrice: "1.00",
+    grantType: "time-based",
+    vestingStartDate: date,
+    vestingCliffMonths: "12",
+    vestingCliffPercent: "25",
+    vestingDurationYears: "4",
+    vestingCadenceValue: "1",
+    vestingCadenceUnit: "months",
+    milestoneDate: date,
+  };
+}
+
+// Rebuild a grant from persisted/partial data, filling any missing fields from
+// the defaults and assigning a fresh id (ids are ephemeral React keys).
+export function hydrateGrant(data: Partial<Grant>): Grant {
+  const base = makeGrant(typeof data.name === "string" ? data.name : "ES-1");
+  return { ...base, ...data, id: base.id };
+}

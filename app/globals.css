@@ -1,29 +1,23 @@
-/* Design tokens — see DESIGN.md (Stripe-restrained). Light-only v1. */
+/*
+ * equity-calc — minimal, utilitarian tool styling.
+ * Monospace, light "paper" surface, one restrained green accent.
+ * See DESIGN.md.
+ */
+
 :root {
-  --canvas: #f6f8fa;
-  --surface: #ffffff;
-  --border: #e3e8ee;
-  --text: #1a1f36;
-  --text-muted: #697386;
-  --accent: #3b5bdb;
-  --accent-weak: #eef2fc;
-  --positive: #1e874b;
-  --cliff-text: #b42318;
-  --cliff-bg: #fef3f2;
+  --bg: #f4f4f1;
+  --panel: #ffffff;
+  --ink: #1c1c1a;
+  --muted: #6d6d68;
+  --line: #d7d7d1;
+  --line-strong: #b9b9b2;
+  --accent: #2f7d4f;
+  --accent-weak: #e7f1ea;
 
-  --radius-input: 6px;
-  --radius-card: 8px;
+  --mono: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", "Consolas",
+    "Liberation Mono", monospace;
 
-  --sp-2xs: 2px;
-  --sp-xs: 4px;
-  --sp-sm: 8px;
-  --sp-md: 16px;
-  --sp-lg: 24px;
-  --sp-xl: 32px;
-  --sp-2xl: 48px;
-  --sp-3xl: 64px;
-
-  --maxw: 880px;
+  --radius: 3px;
 }
 
 * {
@@ -37,121 +31,384 @@ body {
 }
 
 body {
-  background: var(--canvas);
-  color: var(--text);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Every number aligns. */
-.tnum {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
+/* ---- Layout ---- */
 
-h1,
-h2,
-h3 {
-  color: var(--text);
+.app {
+  max-width: none;
   margin: 0;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  padding: 20px 20px 64px;
 }
 
-a {
-  color: var(--accent);
+/* ---- Panels: the three top-level sections read as distinct cards. ---- */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 14px 16px 16px;
+  margin-bottom: 16px;
 }
 
-.wrap {
-  max-width: var(--maxw);
-  margin: 0 auto;
-  padding: var(--sp-2xl) var(--sp-lg) var(--sp-3xl);
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.panel-head h2 {
+  margin: 0;
+}
+
+/* ---- Form: a gridlined table so fields read as a real structured grid. ---- */
+
+.field-grid {
+  display: grid;
+  /* 5 columns: 9 time-based fields fill 2 rows exactly (cadence spans the last
+     two cells); 5 milestone fields fill one row. */
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Gridlines via 1px gaps over a line-colored background; a matching border
+     closes the outer edge with no doubling. Full-bleed to its container. */
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.field-grid p {
+  margin: 0;
+  padding: 8px 10px 10px;
+  background: var(--bg);
+}
+
+/* Label sits tight above its input. */
+.field-grid label {
+  margin-bottom: 3px;
+}
+
+/* Inputs fill their cell so every column lines up. */
+.field-grid input,
+.field-grid select {
+  width: 100%;
+}
+
+/* Cadence is a compound field ("Every N [unit]") — keep its controls inline at
+   their natural size within one cell. */
+.field-grid .field-cadence input {
+  width: 56px;
+}
+
+.field-grid .field-cadence select {
+  width: auto;
+}
+
+/* Milestone grants have only one field in the second row, so the total-value
+   cell spans the full width to keep the grid filled. */
+.field-total-wide {
+  grid-column: 1 / -1;
+}
+
+/* Read-only computed value (Total share value). */
+.field-value {
+  display: block;
+  padding: 4px 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Standalone fields (Options) — fixed width, stacked one per line, no stretch. */
+.field-solo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.field-solo p {
+  margin: 0;
+}
+
+.field-solo input {
+  width: 220px;
+}
+
+.field-solo .money-input {
+  width: 220px;
+}
+
+/* Currency input: a "$" prefix inside a bordered box that matches other inputs. */
+.money-input {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 0 8px;
+}
+
+.money-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-weak);
+}
+
+.money-sign {
+  color: var(--muted);
+}
+
+.money-input input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 4px 0;
+}
+
+.money-input input:focus {
+  box-shadow: none;
+}
+
+label {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  margin-bottom: 4px;
+  /* One line, tight to its input; ellipsis if a label ever outgrows its cell. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+input,
+select {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 4px 7px;
+  min-width: 0;
+  width: 150px;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-weak);
+}
+
+input:disabled {
+  background: var(--bg);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+select {
+  cursor: pointer;
+  width: auto;
+  min-width: 110px;
+}
+
+/* The "every N [unit]" cadence row reads as one line. */
+.grant-form span {
+  color: var(--muted);
+}
+
+/* ---- Grant cards ---- */
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: var(--sp-lg);
+  margin-top: 16px;
 }
 
-.muted {
-  color: var(--text-muted);
+.grant-actions {
+  text-align: right;
+  margin-bottom: 8px;
 }
 
-.label {
-  display: block;
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--text-muted);
-  margin-bottom: var(--sp-xs);
-}
+/* ---- Buttons ---- */
 
-.field {
-  width: 100%;
-  padding: 8px 10px;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-input);
-}
-
-.field:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  border-color: var(--accent);
-}
-
-.btn {
-  font: inherit;
-  font-weight: 600;
-  color: #fff;
-  background: var(--accent);
-  border: none;
-  border-radius: var(--radius-input);
-  padding: 10px 16px;
+button {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 5px 10px;
   cursor: pointer;
-  min-height: 44px;
 }
 
-.btn:hover {
-  filter: brightness(0.95);
-}
-
-.btn-ghost {
+button:hover {
+  border-color: var(--accent);
   color: var(--accent);
+}
+
+.btn-add {
+  color: var(--accent);
+  border-color: var(--accent);
   background: var(--accent-weak);
 }
 
-.pill {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 9999px;
+.btn-remove {
+  font-size: 11px;
+  padding: 2px 8px;
+  color: var(--muted);
 }
 
-.pill-cliff {
-  color: var(--cliff-text);
-  background: var(--cliff-bg);
+/* ---- Vesting table ---- */
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
-.info {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  margin-left: 4px;
-  font-size: 10px;
+table {
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+th,
+td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 5px 10px;
+}
+
+thead th {
+  background: var(--panel);
   font-weight: 700;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  cursor: help;
-  vertical-align: middle;
+  text-align: right;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* Numeric body cells align on the decimal. */
+tbody td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Row-label column: sticky so it stays visible while scrolling wide schedules. */
+th[scope="row"],
+thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 700;
+  background: var(--panel);
+  border-right: 1px solid var(--line-strong);
+}
+
+/* Grant / totals section bands: a colored full-width row naming the group. */
+.section-row th[scope="row"],
+.section-row td {
+  background: var(--accent-weak);
+  border-top: 2px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.section-row th[scope="row"] {
+  color: var(--accent);
+  z-index: 2;
+}
+
+.totals-group .section-row th[scope="row"] {
+  font-size: 13px;
+}
+
+/* Within a group: divider between the monthly pair and the cumulative pair.
+   Rows per group: band, monthly shares, monthly value, cum shares, cum value. */
+.grant-group tr:nth-child(3) th,
+.grant-group tr:nth-child(3) td,
+.totals-group tr:nth-child(3) th,
+.totals-group tr:nth-child(3) td {
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* Empty-state hint under the schedule. */
+.table-empty {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+/* ---- Annual compensation ---- */
+
+/* A narrow table that hugs its content rather than spanning full width. */
+.annual-wrap {
+  display: inline-block;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.annual-table {
+  white-space: nowrap;
+}
+
+/* Headers read left-to-right; the year label and all numbers align right. */
+.annual-table thead th {
+  position: static;
+  text-align: left;
+  color: var(--muted);
+}
+
+.annual-table th[scope="row"] {
+  position: static;
+  text-align: right;
+  font-weight: 400;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.annual-table td {
+  min-width: 120px;
+}
+
+/* Totals row. */
+.annual-table tfoot th[scope="row"],
+.annual-table tfoot td {
+  text-align: right;
+  font-weight: 700;
+  color: var(--ink);
+  border-top: 2px solid var(--line-strong);
+  /* Trim 1px so the bold total row reads visually centered under its heavy
+     top border (font cap-height otherwise sits slightly bottom-heavy). */
+  padding-bottom: 4px;
+}
+
+/* Editable cash column: a bordered currency input in each cell. */
+.cash-cell {
+  padding: 4px 6px;
+}
+
+.cash-cell .money-input input {
+  text-align: right;
 }

@@ -22,3 +22,6 @@ next-env.d.ts
 *.tsbuildinfo
 .env*.local
 .vercel
+
+# Project uses bun (bun.lock); ignore stray npm lockfile.
+/package-lock.json
