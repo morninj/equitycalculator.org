@@ -23,6 +23,16 @@ export function formatValue(n: number): string {
   });
 }
 
+// Ownership percentages: up to four decimals so tiny stakes stay meaningful
+// (e.g. "0.0417%") without trailing noise on round numbers ("2%").
+export function formatPercent(n: number): string {
+  return n.toLocaleString("en-US", {
+    style: "percent",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4,
+  });
+}
+
 // Compact currency for tight spots like chart axis labels: "$250K", "$1.2M".
 export function formatCompact(n: number): string {
   return n.toLocaleString("en-US", {
