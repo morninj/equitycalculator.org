@@ -14,6 +14,10 @@ import {
   todayISO,
 } from "@/lib/grants";
 import { annualEquityByYear, buildCombinedSchedule } from "@/lib/schedule";
+import { groupDigits, stripDigits } from "@/lib/format";
+import { HypotheticalEquity } from "@/components/hypothetical-equity";
+import { DisclaimerText } from "@/components/disclaimer-text";
+import { hypotheticalMatrixByYear } from "@/lib/hypothetical";
 
 type FormState = {
   options: Options;
@@ -50,6 +54,10 @@ function decodeState(search: string): FormState | null {
           obj.options?.preferredPricePerShare ??
             defaultOptions.preferredPricePerShare
         ),
+        fullyDilutedShares: String(
+          obj.options?.fullyDilutedShares ??
+            defaultOptions.fullyDilutedShares
+        ),
       },
       grants,
       cashByYear:
@@ -85,14 +93,12 @@ export function EquityForm() {
     }));
   }, []);
 
-  // Mirror the full state into the URL on every change. Skip the first render
-  // so we don't clobber an incoming shared URL before it's read above.
-  const firstWrite = useRef(true);
+  // Mirror the full state into the URL, but only once the user has actually
+  // changed something. This keeps a clean, param-free URL on first load (and
+  // preserves an incoming shared URL untouched until it's edited).
+  const userEdited = useRef(false);
   useEffect(() => {
-    if (firstWrite.current) {
-      firstWrite.current = false;
-      return;
-    }
+    if (!userEdited.current) return;
     const params = new URLSearchParams();
     params.set(QS_KEY, JSON.stringify(state));
     window.history.replaceState(
@@ -103,10 +109,28 @@ export function EquityForm() {
   }, [state]);
 
   function updateOptions(field: keyof Options, value: string) {
+    userEdited.current = true;
     setState((s) => ({ ...s, options: { ...s.options, [field]: value } }));
   }
 
+  // Company post-money valuation is derived (preferred price x fully diluted
+  // shares), but editable: typing a valuation back-solves the preferred price
+  // per share so the two stay consistent. Needs a nonzero share count to divide.
+  function updateValuation(rawDigits: string) {
+    userEdited.current = true;
+    setState((s) => {
+      const shares = Number(s.options.fullyDilutedShares);
+      if (!shares) return s;
+      const pps = Number(rawDigits) / shares;
+      return {
+        ...s,
+        options: { ...s.options, preferredPricePerShare: String(pps) },
+      };
+    });
+  }
+
   function updateGrant(index: number, field: keyof Grant, value: string) {
+    userEdited.current = true;
     setState((s) => ({
       ...s,
       grants: s.grants.map((g, i) =>
@@ -116,6 +140,7 @@ export function EquityForm() {
   }
 
   function addGrant() {
+    userEdited.current = true;
     setState((s) => ({
       ...s,
       grants: [...s.grants, makeGrant(`ES-${s.grants.length + 1}`, todayISO())],
@@ -123,6 +148,7 @@ export function EquityForm() {
   }
 
   function removeGrant(index: number) {
+    userEdited.current = true;
     setState((s) => ({
       ...s,
       grants: s.grants.filter((_, i) => i !== index),
@@ -130,6 +156,7 @@ export function EquityForm() {
   }
 
   function updateCash(year: number, value: string) {
+    userEdited.current = true;
     setState((s) => ({
       ...s,
       cashByYear: { ...s.cashByYear, [year]: value },
@@ -157,6 +184,19 @@ export function EquityForm() {
   });
 
   const annual = annualEquityByYear(schedule);
+
+  // Company valuation implied by the preferred price: preferred price per share
+  // times the fully diluted share count. Derived, not an independent input.
+  const companyValuation =
+    (Number(options.preferredPricePerShare) || 0) *
+    (Number(options.fullyDilutedShares) || 0);
+
+  // Vested equity value per year at a range of share-price multipliers.
+  const hypothetical = hypotheticalMatrixByYear(
+    schedule,
+    Object.fromEntries(grants.map((g) => [g.id, Number(g.strikePrice)])),
+    Number(options.preferredPricePerShare) || 0
+  );
 
   return (
     <div className="grant-form">
@@ -196,6 +236,14 @@ export function EquityForm() {
       </section>
 
       <section className="panel">
+        <h2>Hypothetical equity value</h2>
+        <HypotheticalEquity
+          matrix={hypothetical}
+          baseValuation={companyValuation}
+        />
+      </section>
+
+      <section className="panel">
         <h2>Settings</h2>
         <div className="field-solo">
           <p>
@@ -217,6 +265,35 @@ export function EquityForm() {
             </span>
           </p>
           <p>
+            <label htmlFor="fullyDilutedShares">
+              Fully diluted share count
+            </label>
+            <input
+              id="fullyDilutedShares"
+              type="text"
+              inputMode="numeric"
+              value={groupDigits(options.fullyDilutedShares)}
+              onChange={(e) =>
+                updateOptions("fullyDilutedShares", stripDigits(e.target.value))
+              }
+            />
+          </p>
+          <p>
+            <label htmlFor="companyValuation">
+              Company post-money valuation
+            </label>
+            <span className="money-input">
+              <span className="money-sign">$</span>
+              <input
+                id="companyValuation"
+                type="text"
+                inputMode="numeric"
+                value={groupDigits(String(Math.round(companyValuation)))}
+                onChange={(e) => updateValuation(stripDigits(e.target.value))}
+              />
+            </span>
+          </p>
+          <p>
             <label htmlFor="optionsName">Grantee name</label>
             <input
               id="optionsName"
@@ -225,6 +302,13 @@ export function EquityForm() {
               onChange={(e) => updateOptions("name", e.target.value)}
             />
           </p>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Disclaimer</h2>
+        <div className="disclaimer-text">
+          <DisclaimerText />
         </div>
       </section>
     </div>

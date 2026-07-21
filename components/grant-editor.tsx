@@ -28,6 +28,10 @@ export function GrantEditor({
     Number(grant.totalShares) *
     (Number(preferredPricePerShare) - Number(grant.strikePrice));
 
+  // With no cliff (0 or empty months), the "percent vested at cliff" field has
+  // no meaning, so it's disabled and shows "N/A" instead of a number.
+  const cliffDisabled = Number(grant.vestingCliffMonths) <= 0;
+
   return (
     <section className="grant card">
       {canRemove && (
@@ -121,6 +125,11 @@ export function GrantEditor({
                 step="1"
                 value={grant.vestingCliffMonths}
                 onChange={(e) => onChange("vestingCliffMonths", e.target.value)}
+                onBlur={(e) => {
+                  if (e.target.value.trim() === "") {
+                    onChange("vestingCliffMonths", "0");
+                  }
+                }}
               />
             </p>
 
@@ -131,12 +140,12 @@ export function GrantEditor({
               <input
                 id={fid("vestingCliffPercent")}
                 className="num-sm"
-                type="number"
+                type={cliffDisabled ? "text" : "number"}
                 min="0"
                 max="100"
                 step="1"
-                value={grant.vestingCliffPercent}
-                disabled={Number(grant.vestingCliffMonths) <= 0}
+                value={cliffDisabled ? "N/A" : grant.vestingCliffPercent}
+                disabled={cliffDisabled}
                 onChange={(e) => onChange("vestingCliffPercent", e.target.value)}
               />
             </p>

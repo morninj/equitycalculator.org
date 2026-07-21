@@ -13,6 +13,8 @@
   --line-strong: #b9b9b2;
   --accent: #2f7d4f;
   --accent-weak: #e7f1ea;
+  /* A restrained blue at the same lightness as --accent, for chart series. */
+  --accent-blue: #2f5aa8;
 
   --mono: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", "Consolas",
     "Liberation Mono", monospace;
@@ -466,6 +468,132 @@ thead th:first-child {
 
 .cash-cell .money-input input {
   text-align: right;
+}
+
+/* Disclaimer section: muted fine print echoing the load-time modal. */
+.disclaimer-text {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.disclaimer-text p {
+  margin: 0 0 10px;
+}
+
+.disclaimer-text p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---- Annual comp chart ---- */
+
+/* A restrained line chart above the annual table. Scales to the panel width via
+   the SVG viewBox; stays within the token palette (ink / accent / muted). */
+/* Two charts side by side; they wrap to stacked on narrow screens. */
+.chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.annual-chart {
+  margin: 16px 0 0;
+  max-width: 680px;
+}
+
+/* In the side-by-side row each chart is a bordered box that shares the width. */
+.chart-row .annual-chart {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.chart-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.annual-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-axis-label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each series carries its color via `color`; lines/dots/swatches inherit it
+   through currentColor so a single class sets the whole series' hue. */
+.chart-series--equity {
+  color: var(--accent-blue);
+}
+
+.chart-series--cash {
+  color: var(--accent);
+}
+
+.chart-series--total {
+  color: var(--ink);
+}
+
+.chart-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.chart-dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px solid currentColor;
+}
+
+/* Hypothetical matrix: the valuation context row under the multiplier headers
+   reads as muted context, separated from the year rows by a heavier rule. */
+.annual-table .valuation-row th[scope="row"],
+.annual-table .valuation-row td {
+  color: var(--muted);
+  font-weight: 400;
+  border-bottom: 1px solid var(--line-strong);
 }
 
 /* ---- Responsive: phones and small tablets ---- */
