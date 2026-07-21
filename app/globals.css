@@ -467,3 +467,59 @@ thead th:first-child {
 .cash-cell .money-input input {
   text-align: right;
 }
+
+/* ---- Responsive: phones and small tablets ---- */
+
+@media (max-width: 640px) {
+  .app {
+    padding: 16px 14px 48px;
+  }
+
+  .panel {
+    padding: 12px 12px 14px;
+  }
+
+  /* Five monospace columns can't fit a phone; drop to two so labels and inputs
+     stay legible. Labels wrap instead of truncating to nothing. */
+  .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .field-grid label {
+    white-space: normal;
+  }
+
+  /* The compound "Every N [unit]" cadence control needs the full row width. */
+  .field-cadence {
+    grid-column: 1 / -1;
+  }
+
+  /* The "Total share value" readout spans the row so no empty cell dangles when
+     an odd field count leaves a gap in the two-column grid. */
+  .field-grid p:has(.field-value) {
+    grid-column: 1 / -1;
+  }
+
+  /* Solo settings fields stretch to the panel width rather than a fixed 220px. */
+  .field-solo,
+  .field-solo input,
+  .field-solo .money-input {
+    width: 100%;
+  }
+
+  /* The annual table can be wider than the viewport — let it scroll in place
+     instead of pushing the whole page sideways. */
+  .annual-wrap {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 400px) {
+  /* Single column on the narrowest phones — two columns of monospace fields
+     still crowd labels below ~400px. */
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
