@@ -13,12 +13,13 @@ export function groupDigits(raw: string): string {
   return digits === "" ? "" : Number(digits).toLocaleString("en-US");
 }
 
+// All computed currency values display rounded to the nearest dollar — cents are
+// noise for equity figures. (Price-per-share inputs keep their own precision.)
 export function formatValue(n: number): string {
   return n.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
   });
 }
 
@@ -29,15 +30,5 @@ export function formatCompact(n: number): string {
     currency: "USD",
     notation: "compact",
     maximumFractionDigits: 1,
-  });
-}
-
-// Currency rounded to whole dollars — for large figures (valuations) where cents
-// are noise.
-export function formatValueWhole(n: number): string {
-  return n.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
   });
 }

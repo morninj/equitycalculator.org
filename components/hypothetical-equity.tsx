@@ -1,6 +1,6 @@
 "use client";
 
-import { formatValueWhole } from "@/lib/format";
+import { formatValue } from "@/lib/format";
 import type { HypotheticalMatrix } from "@/lib/hypothetical";
 
 type Props = {
@@ -42,7 +42,7 @@ export function HypotheticalEquity({ matrix, baseValuation }: Props) {
           <tr className="valuation-row">
             <th scope="row">Company valuation</th>
             {multipliers.map((m) => (
-              <td key={m}>{formatValueWhole(m * baseValuation)}</td>
+              <td key={m}>{formatValue(m * baseValuation)}</td>
             ))}
           </tr>
         </thead>
@@ -51,7 +51,7 @@ export function HypotheticalEquity({ matrix, baseValuation }: Props) {
             <tr key={row.year}>
               <th scope="row">{row.year}</th>
               {row.values.map((v, i) => (
-                <td key={multipliers[i]}>{formatValueWhole(v)}</td>
+                <td key={multipliers[i]}>{formatValue(v)}</td>
               ))}
             </tr>
           ))}
@@ -60,7 +60,7 @@ export function HypotheticalEquity({ matrix, baseValuation }: Props) {
           <tr>
             <th scope="row">Total</th>
             {totals.map((v, i) => (
-              <td key={multipliers[i]}>{formatValueWhole(v)}</td>
+              <td key={multipliers[i]}>{formatValue(v)}</td>
             ))}
           </tr>
         </tfoot>
