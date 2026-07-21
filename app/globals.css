@@ -278,6 +278,61 @@ button:hover {
   color: var(--muted);
 }
 
+.btn-primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.btn-primary:hover {
+  color: #fff;
+  border-color: var(--accent);
+  filter: brightness(0.95);
+}
+
+/* ---- Disclaimer modal ---- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(28, 28, 26, 0.5);
+}
+
+.modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.modal h2 {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.modal p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.modal .btn-primary {
+  margin-top: 6px;
+}
+
 /* ---- Vesting table ---- */
 
 .table-scroll {

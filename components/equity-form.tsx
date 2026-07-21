@@ -196,7 +196,7 @@ export function EquityForm() {
       </section>
 
       <section className="panel">
-        <h2>Options</h2>
+        <h2>Settings</h2>
         <div className="field-solo">
           <p>
             <label htmlFor="preferredPricePerShare">
