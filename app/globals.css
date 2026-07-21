@@ -95,7 +95,7 @@ h2 {
 
 .field-grid p {
   margin: 0;
-  padding: 8px 10px 10px;
+  padding: 8px 10px;
   background: var(--bg);
 }
 
@@ -111,7 +111,12 @@ h2 {
 }
 
 /* Cadence is a compound field ("Every N [unit]") — keep its controls inline at
-   their natural size within one cell. */
+   their natural size within one cell, on a single line so the dropdown never
+   wraps below the number (which would make this cell taller than its row). */
+.field-grid .field-cadence {
+  white-space: nowrap;
+}
+
 .field-grid .field-cadence input {
   width: 56px;
 }
@@ -126,10 +131,13 @@ h2 {
   grid-column: 1 / -1;
 }
 
-/* Read-only computed value (Total share value). */
+/* Read-only computed value (Total share value). Line-height matches an input's
+   so this cell isn't taller than its row's input cells (which would stretch the
+   whole row and leave dead space below the shorter cells). */
 .field-value {
   display: block;
   padding: 4px 0;
+  line-height: 1.2;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
