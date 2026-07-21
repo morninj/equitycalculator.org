@@ -144,6 +144,23 @@ h2 {
   grid-column: 1 / -1;
 }
 
+/* A label allowed to wrap (rather than ellipsis-truncate) when its text is too
+   long for the cell — e.g. "Total share value (at current valuation)". Tight
+   line-height keeps a two-line label from stretching its grid row. */
+.label-wrap {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.15;
+}
+
+/* When the value's label wraps to two lines (narrow columns), keep the value
+   itself compact so this cell doesn't grow taller than the input cells and
+   stretch the row. */
+.field-grid p:has(.label-wrap) .field-value {
+  line-height: 1;
+  padding: 0;
+}
+
 /* Read-only computed value (Total share value). Line-height matches an input's
    so this cell isn't taller than its row's input cells (which would stretch the
    whole row and leave dead space below the shorter cells). */

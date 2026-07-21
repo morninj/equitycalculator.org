@@ -199,7 +199,9 @@ export function GrantEditor({
             grant.grantType === "milestone" ? "field-total-wide" : undefined
           }
         >
-          <label>Total share value</label>
+          <label className="label-wrap">
+            Total share value (at current valuation)
+          </label>
           <span className="field-value">{formatValue(totalShareValue)}</span>
         </p>
       </div>
