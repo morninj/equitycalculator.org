@@ -125,6 +125,19 @@ h2 {
   width: auto;
 }
 
+/* "Every" is a quiet connector, not a control — smaller and middle-aligned with
+   the number and unit so the row reads as one compact phrase. */
+.field-grid .field-cadence span {
+  font-size: 12px;
+  margin-right: 4px;
+}
+
+.field-grid .field-cadence span,
+.field-grid .field-cadence input,
+.field-grid .field-cadence select {
+  vertical-align: middle;
+}
+
 /* Milestone grants have only one field in the second row, so the total-value
    cell spans the full width to keep the grid filled. */
 .field-total-wide {
