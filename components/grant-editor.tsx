@@ -195,13 +195,11 @@ export function GrantEditor({
         )}
 
         <p
-          className={
-            grant.grantType === "milestone" ? "field-total-wide" : undefined
-          }
+          className={`field-total${
+            grant.grantType === "milestone" ? " field-total-wide" : ""
+          }`}
         >
-          <label className="label-wrap">
-            Total share value (at current valuation)
-          </label>
+          <label className="label-wrap">Total share value (current)</label>
           <span className="field-value">{formatValue(totalShareValue)}</span>
         </p>
       </div>

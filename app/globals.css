@@ -138,6 +138,17 @@ h2 {
   vertical-align: middle;
 }
 
+/* The total-value cell stacks its label and value, pushing the value to the
+   bottom so it lines up with the input fields in the same row. */
+.field-total {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-total .field-value {
+  margin-top: auto;
+}
+
 /* Milestone grants have only one field in the second row, so the total-value
    cell spans the full width to keep the grid filled. */
 .field-total-wide {
