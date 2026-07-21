@@ -446,6 +446,37 @@ thead th:first-child {
   border-bottom: 1px solid var(--line-strong);
 }
 
+/* Current-month column highlight. An inset shadow tints the cell over whatever
+   background it already has (white cells, green section bands, sticky labels)
+   instead of replacing it, so the tint reads consistently down the column. */
+.col-current {
+  box-shadow: inset 0 0 0 999px rgba(28, 28, 26, 0.05);
+}
+
+thead th.col-current {
+  border-bottom-color: var(--ink);
+}
+
+/* "Go to this month" toolbar above the schedule. */
+.table-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
 /* Empty-state hint under the schedule. */
 .table-empty {
   color: var(--muted);
