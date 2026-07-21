@@ -31,11 +31,15 @@ export type Grant = {
 export type Options = {
   name: string;
   preferredPricePerShare: string;
+  // Total fully diluted share count for the company — used as the denominator
+  // for ownership math.
+  fullyDilutedShares: string;
 };
 
 export const defaultOptions: Options = {
   name: "",
   preferredPricePerShare: "5.00",
+  fullyDilutedShares: "10000000",
 };
 
 // Today's date as "YYYY-MM-DD" in the user's local timezone.

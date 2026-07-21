@@ -21,3 +21,23 @@ export function formatValue(n: number): string {
     maximumFractionDigits: 2,
   });
 }
+
+// Compact currency for tight spots like chart axis labels: "$250K", "$1.2M".
+export function formatCompact(n: number): string {
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+}
+
+// Currency rounded to whole dollars — for large figures (valuations) where cents
+// are noise.
+export function formatValueWhole(n: number): string {
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+}
