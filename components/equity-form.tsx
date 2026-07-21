@@ -222,11 +222,6 @@ export function EquityForm() {
       </section>
 
       <section className="panel">
-        <h2>Vesting schedule</h2>
-        <PortfolioTable schedule={schedule} />
-      </section>
-
-      <section className="panel">
         <h2>Annual compensation</h2>
         <AnnualCompensation
           annual={annual}
@@ -241,6 +236,11 @@ export function EquityForm() {
           matrix={hypothetical}
           baseValuation={companyValuation}
         />
+      </section>
+
+      <section className="panel">
+        <h2>Vesting schedule</h2>
+        <PortfolioTable schedule={schedule} />
       </section>
 
       <section className="panel">
