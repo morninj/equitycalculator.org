@@ -344,6 +344,17 @@ button:hover {
   filter: brightness(0.95);
 }
 
+/* No focus ring on the primary button — it's autofocused when the modal opens
+   and the default outline reads as an unwanted blue border. (Trade-off: keyboard
+   users lose the focus indicator on this one control; it's also dismissable with
+   Enter, and it's the modal's only button.) */
+.btn-primary:focus,
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--accent);
+}
+
 /* ---- Disclaimer modal ---- */
 
 .modal-overlay {
@@ -682,12 +693,123 @@ thead th.col-current {
 }
 
 /* Hypothetical matrix: the valuation context row under the multiplier headers
-   reads as muted context, separated from the year rows by a heavier rule. */
+   reads as muted context. */
 .annual-table .valuation-row th[scope="row"],
 .annual-table .valuation-row td {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* Editable dilution row: muted label, percent input per column, and the heavier
+   rule that separates the header block from the year rows below. */
+.annual-table .dilution-row th[scope="row"] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.annual-table .dilution-row th[scope="row"],
+.annual-table .dilution-row td {
   border-bottom: 1px solid var(--line-strong);
+}
+
+.dilution-cell {
+  padding: 4px 6px;
+}
+
+/* Percent input: mirrors .money-input, but with the "%" sign trailing the box. */
+.percent-input {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 0 8px;
+}
+
+.percent-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-weak);
+}
+
+.percent-sign {
+  color: var(--muted);
+}
+
+.percent-input input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 4px 0;
+  text-align: right;
+}
+
+.percent-input input:focus {
+  box-shadow: none;
+}
+
+/* Editable custom-column company valuation: a money input in the valuation row.
+   Tighter chrome than the default money input so a billions-long value isn't
+   clipped in the narrow column. */
+.valuation-cell {
+  padding: 4px 6px;
+}
+
+.valuation-cell .money-input {
+  padding: 0 4px;
+  gap: 2px;
+}
+
+.valuation-cell .money-input input {
+  text-align: right;
+}
+
+/* Editable custom-column multiplier: a compact input with a trailing "×" that
+   sits in the column header in place of a static "50×" label. */
+.custom-mult-head {
+  padding: 4px 6px;
+}
+
+.mult-input {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 0 8px;
+}
+
+.mult-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-weak);
+}
+
+.mult-sign {
+  color: var(--muted);
+}
+
+.mult-input input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 4px 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.mult-input input:focus {
+  box-shadow: none;
 }
 
 /* ---- Responsive: phones and small tablets ---- */

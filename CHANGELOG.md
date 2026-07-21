@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0]
+
+- Hypothetical equity table: a "Dilution" row under each scenario lets you discount your equity by the ownership you expect to give up to future funding rounds. Defaults to 20% on the upside columns and 0% on Current, editable per column, applied as a flat (non-compounding) haircut.
+- Added a custom scenario column to the right of 20×: both its multiplier and its implied company valuation are editable and stay in sync, so you can model any exit price or valuation you like (defaults to 50×).
+- The disclaimer modal now closes when you press Enter, not just by clicking the button.
+- Cleaned up the top-left corner of the valuation table (the redundant "Year" label is gone) and removed the stray focus outline on the disclaimer button.
+
 ## [0.2.0]
 
 - Settings: added a fully diluted share count (default 10,000,000) and an editable "Company post-money valuation" that back-solves the preferred price per share when you type a valuation.

@@ -17,7 +17,13 @@ import { annualEquityByYear, buildCombinedSchedule } from "@/lib/schedule";
 import { groupDigits, stripDigits } from "@/lib/format";
 import { HypotheticalEquity } from "@/components/hypothetical-equity";
 import { DisclaimerText } from "@/components/disclaimer-text";
-import { hypotheticalMatrixByYear } from "@/lib/hypothetical";
+import {
+  HYPOTHETICAL_MULTIPLIERS,
+  hypotheticalMatrixByYear,
+} from "@/lib/hypothetical";
+
+// Default multiplier for the editable custom (rightmost) column.
+const DEFAULT_CUSTOM_MULTIPLIER = "50";
 
 type FormState = {
   options: Options;
@@ -25,12 +31,19 @@ type FormState = {
   // Editable cash compensation per calendar year (keyed by year); missing
   // years default to DEFAULT_CASH.
   cashByYear: Record<string, string>;
+  // Editable dilution percentage per hypothetical column (keyed by multiplier);
+  // missing columns default to DEFAULT_DILUTION.
+  dilutionByMultiplier: Record<string, string>;
+  // Multiplier for the editable custom (rightmost) hypothetical column.
+  customMultiplier: string;
 };
 
 const defaultState: FormState = {
   options: defaultOptions,
   grants: [makeGrant("ES-1")],
   cashByYear: {},
+  dilutionByMultiplier: {},
+  customMultiplier: DEFAULT_CUSTOM_MULTIPLIER,
 };
 
 // The whole form state is mirrored into this query-string param so a URL fully
@@ -64,6 +77,14 @@ function decodeState(search: string): FormState | null {
         obj.cashByYear && typeof obj.cashByYear === "object"
           ? obj.cashByYear
           : {},
+      dilutionByMultiplier:
+        obj.dilutionByMultiplier &&
+        typeof obj.dilutionByMultiplier === "object"
+          ? obj.dilutionByMultiplier
+          : {},
+      customMultiplier: String(
+        obj.customMultiplier ?? DEFAULT_CUSTOM_MULTIPLIER
+      ),
     };
   } catch {
     return null;
@@ -163,7 +184,29 @@ export function EquityForm() {
     }));
   }
 
-  const { options, grants, cashByYear } = state;
+  function updateDilution(key: string, value: string) {
+    userEdited.current = true;
+    setState((s) => ({
+      ...s,
+      dilutionByMultiplier: {
+        ...s.dilutionByMultiplier,
+        [key]: value,
+      },
+    }));
+  }
+
+  function updateCustomMultiplier(value: string) {
+    userEdited.current = true;
+    setState((s) => ({ ...s, customMultiplier: value }));
+  }
+
+  const {
+    options,
+    grants,
+    cashByYear,
+    dilutionByMultiplier,
+    customMultiplier,
+  } = state;
 
   const schedule = buildCombinedSchedule({
     preferredPricePerShare: Number(options.preferredPricePerShare),
@@ -191,11 +234,17 @@ export function EquityForm() {
     (Number(options.preferredPricePerShare) || 0) *
     (Number(options.fullyDilutedShares) || 0);
 
-  // Vested equity value per year at a range of share-price multipliers.
+  // Vested equity value per year at a range of share-price multipliers, plus a
+  // final user-editable custom column.
+  const multipliers = [
+    ...HYPOTHETICAL_MULTIPLIERS,
+    Number(customMultiplier) || 0,
+  ];
   const hypothetical = hypotheticalMatrixByYear(
     schedule,
     Object.fromEntries(grants.map((g) => [g.id, Number(g.strikePrice)])),
-    Number(options.preferredPricePerShare) || 0
+    Number(options.preferredPricePerShare) || 0,
+    multipliers
   );
 
   return (
@@ -235,6 +284,10 @@ export function EquityForm() {
         <HypotheticalEquity
           matrix={hypothetical}
           baseValuation={companyValuation}
+          dilutionByMultiplier={dilutionByMultiplier}
+          onDilutionChange={updateDilution}
+          customMultiplier={customMultiplier}
+          onCustomMultiplierChange={updateCustomMultiplier}
         />
       </section>
 
