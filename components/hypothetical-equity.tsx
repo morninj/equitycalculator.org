@@ -1,22 +1,13 @@
 "use client";
 
 import { formatValue, groupDigits, stripDigits } from "@/lib/format";
-import type { HypotheticalMatrix } from "@/lib/hypothetical";
-
-// Default per-column dilution: the fraction of your stake given up to future
-// share issuance. A flat 20% haircut on every upside scenario unless the user
-// edits it. The "Current" (1x) column defaults to 0 — it's today's value, with
-// no future rounds assumed.
-export const DEFAULT_DILUTION = "20";
-
-// The rightmost column is a custom scenario: its multiplier (and the company
-// valuation it implies) are user-editable. Its dilution is keyed separately so
-// it survives changes to the multiplier value.
-const CUSTOM_DILUTION_KEY = "custom";
-
-function defaultDilution(multiplier: number): string {
-  return multiplier === 1 ? "0" : DEFAULT_DILUTION;
-}
+import {
+  CUSTOM_DILUTION_KEY,
+  defaultDilution,
+  dilutionPercents,
+  type HypotheticalMatrix,
+  retainedFraction,
+} from "@/lib/hypothetical";
 
 type Props = {
   matrix: HypotheticalMatrix;
@@ -37,13 +28,6 @@ type Props = {
 // "Current"; the rest read like "2×".
 function multiplierLabel(multiplier: number): string {
   return multiplier === 1 ? "Current" : `${multiplier}×`;
-}
-
-// Fraction of value retained after dilution, clamped to [0, 1]. A 20% dilution
-// keeps 80% of the equity value. Flat, not compounded across years.
-function retainedFraction(dilutionStr: string): number {
-  const pct = Math.min(100, Math.max(0, Number(dilutionStr) || 0));
-  return 1 - pct / 100;
 }
 
 export function HypotheticalEquity({
@@ -72,8 +56,8 @@ export function HypotheticalEquity({
     i === customIndex ? CUSTOM_DILUTION_KEY : String(multipliers[i]);
 
   // Retained fraction per column, aligned to `multipliers`.
-  const retained = multipliers.map((m, i) =>
-    retainedFraction(dilutionByMultiplier[dilutionKey(i)] ?? defaultDilution(m))
+  const retained = dilutionPercents(multipliers, dilutionByMultiplier).map(
+    retainedFraction
   );
 
   // Editing the custom valuation back-solves the multiplier (valuation / base).

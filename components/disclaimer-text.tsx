@@ -11,8 +11,8 @@ export function DisclaimerText() {
       </p>
       <p>
         Stock options are speculative. Their eventual value, if any, depends on
-        factors outside your company&apos;s control, including future financings,
-        market conditions, and company performance. Your equity may end up worth
+        many factors, including future financings, market conditions, and
+        company performance. Your equity may end up worth
         more than shown here, less, or nothing at all.
       </p>
       <p>

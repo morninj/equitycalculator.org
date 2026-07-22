@@ -819,6 +819,13 @@ thead th.col-current {
   text-align: right;
 }
 
+/* Tools section: a simple column of action buttons. */
+.tools-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Disclaimer section: muted fine print echoing the load-time modal. */
 .disclaimer-text {
   color: var(--muted);
@@ -1473,5 +1480,143 @@ thead th.col-current {
      still crowd labels below ~400px. */
   .field-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Printable PDF report ---- */
+
+/* The report is built into the DOM (always in sync with the live inputs) but
+   hidden on screen; the print stylesheet below reveals it. Styled in plain
+   black-on-white with the app's monospace type so it reads as a clean document,
+   not a screenshot of the UI. */
+.report {
+  display: none;
+  color: #000;
+  font-family: var(--mono);
+}
+
+.report-header {
+  margin-bottom: 6px;
+}
+
+.report-header h1 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.report-sub {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: #444;
+}
+
+.report-block {
+  margin-top: 14px;
+  /* Keep a section's heading with its table rather than orphaning it at a page
+     foot; long tables may still break across pages (see tr rule below). */
+  break-inside: avoid;
+}
+
+.report-block h2 {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin: 0 0 6px;
+}
+
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  /* Explicit frame on the table itself. With border-collapse, print renderers
+     can drop the collapsed outer edge on the right/bottom (the cell borders that
+     would otherwise form it); a border on the table element guarantees it. */
+  border: 1px solid #bbb;
+}
+
+.report th,
+.report td {
+  border: 1px solid #bbb;
+  padding: 3px 5px;
+  text-align: right;
+  vertical-align: top;
+}
+
+/* Numeric columns right-align (default above); text columns read left. */
+.report th.col-text,
+.report td.col-text {
+  text-align: left;
+}
+
+.report thead th {
+  background: #eee;
+}
+
+.report .report-subhead th {
+  background: #f6f6f6;
+  font-weight: normal;
+  color: #444;
+}
+
+.report tfoot th,
+.report tfoot td {
+  border-top: 1.5px solid #000;
+  font-weight: bold;
+}
+
+/* Never split a table row across a page break. */
+.report tr {
+  break-inside: avoid;
+}
+
+/* The summary is a compact label/value grid rather than a data table. */
+.report-summary th {
+  background: none;
+  font-weight: normal;
+  color: #444;
+  white-space: nowrap;
+}
+
+.report-disclaimer {
+  margin-top: 18px;
+  font-size: 8.5px;
+  color: #333;
+}
+
+.report-disclaimer p {
+  margin: 0 0 5px;
+}
+
+@media print {
+  /* US Letter with comfortable margins; everything below is sized to fit. */
+  @page {
+    size: letter;
+    margin: 0.5in;
+  }
+
+  /* Repeat table headers at the top of each printed page. */
+  .report thead {
+    display: table-header-group;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .app {
+    padding: 0;
+  }
+
+  /* Hide the interactive app and any open modal (load-time disclaimer, enlarged
+     chart); show only the report. */
+  .grant-form,
+  .modal-overlay,
+  .chart-modal-backdrop {
+    display: none !important;
+  }
+
+  .report {
+    display: block;
   }
 }
