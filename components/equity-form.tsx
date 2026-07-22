@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnnualCompensation } from "@/components/annual-compensation";
+import {
+  AnnualCompensation,
+  DEFAULT_CASH,
+} from "@/components/annual-compensation";
 import { GrantEditor } from "@/components/grant-editor";
 import { PortfolioTable } from "@/components/portfolio-table";
 import {
@@ -27,10 +30,15 @@ import { DisclaimerText } from "@/components/disclaimer-text";
 import { FieldHelp } from "@/components/field-help";
 import { PanelHeader } from "@/components/panel-header";
 import {
+  dilutionPercents,
   HYPOTHETICAL_MULTIPLIERS,
   hypotheticalEquityValues,
   hypotheticalMatrixByYear,
+  retainedFraction,
 } from "@/lib/hypothetical";
+import { buildExportSheets } from "@/lib/export";
+import { sheetsToXlsx } from "@/lib/xlsx";
+import { ReportDocument } from "@/components/report-document";
 
 // Default multiplier for the editable custom (rightmost) column.
 const DEFAULT_CUSTOM_MULTIPLIER = "50";
@@ -117,6 +125,19 @@ export function EquityForm() {
   // `overIndex` the card currently under the cursor (for a drop-target outline).
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+
+  // Generation date stamped onto the printable PDF report. Set after mount to
+  // keep it out of SSR (avoids a server/client "today" hydration mismatch).
+  const [reportDate, setReportDate] = useState("");
+  useEffect(() => {
+    setReportDate(
+      new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    );
+  }, []);
 
   function moveGrant(from: number, to: number) {
     if (from === to) return;
@@ -240,6 +261,109 @@ export function EquityForm() {
     setState((s) => ({ ...s, customMultiplier: value }));
   }
 
+  // Trigger a browser download of in-memory content (text or binary) as a file.
+  function download(filename: string, mime: string, content: BlobPart) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    // Revoke on the next tick so the download has latched onto the blob first
+    // (revoking synchronously can race download initiation in some browsers).
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  // Cash per year with the on-page default filled in, keyed by year — shared by
+  // the JSON and Excel exports.
+  function resolvedCashByYear(): Record<string, number> {
+    return Object.fromEntries(
+      annual.map((row) => [
+        row.year,
+        Number(cashByYear[row.year] ?? DEFAULT_CASH) || 0,
+      ])
+    );
+  }
+
+  // Download everything as a JSON file: the raw inputs (same shape mirrored into
+  // the URL, so it can be pasted back into `?s=`) plus all the derived tables —
+  // annual compensation, future-value matrix, and the full vesting schedule.
+  function exportJson() {
+    const cash = resolvedCashByYear();
+    // Apply the per-column dilution haircut so the exported future values match
+    // the on-page table and the PDF report (the raw settings live in `inputs`).
+    const dilPercents = dilutionPercents(
+      hypothetical.multipliers,
+      dilutionByMultiplier
+    );
+    const retained = dilPercents.map(retainedFraction);
+    const data = {
+      inputs: state,
+      calculated: {
+        companyValuation,
+        grantTotals: {
+          totalShares: totalGrantShares,
+          fullyDilutedFraction: totalGrantFdFraction,
+          currentValue: totalGrantCurrentValue,
+        },
+        annualCompensation: annual.map((row) => ({
+          year: row.year,
+          vestedShares: row.shares,
+          vestedEquityValue: row.equity,
+          cash: cash[row.year] ?? 0,
+          total: row.equity + (cash[row.year] ?? 0),
+        })),
+        futureValue: {
+          multipliers: hypothetical.multipliers,
+          dilutionPercents: dilPercents,
+          years: hypothetical.years.map((row) => ({
+            year: row.year,
+            values: row.values.map((v, i) => v * retained[i]),
+          })),
+          totals: hypothetical.totals.map((v, i) => v * retained[i]),
+        },
+        vestingSchedule: schedule,
+      },
+    };
+    download(
+      "equity-calculator-data.json",
+      "application/json",
+      JSON.stringify(data, null, 2)
+    );
+  }
+
+  // Download an Excel workbook whose tabs mirror the on-page sections (Settings,
+  // Grants, Annual compensation, Future value, Vesting schedule).
+  function exportExcel() {
+    const sheets = buildExportSheets({
+      options,
+      grants,
+      companyValuation,
+      grantTotals: {
+        totalShares: totalGrantShares,
+        fdFraction: totalGrantFdFraction,
+        currentValue: totalGrantCurrentValue,
+      },
+      annual,
+      cashByYear: resolvedCashByYear(),
+      hypothetical,
+      dilutionByMultiplier,
+      schedule,
+    });
+    download(
+      "equity-calculator-data.xlsx",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      sheetsToXlsx(sheets)
+    );
+  }
+
+  // Open the browser's print dialog over the print-only report (see
+  // ReportDocument + the @media print styles). "Save as PDF" there produces the
+  // formatted, paginated PDF.
+  function exportPdf() {
+    window.print();
+  }
+
   const {
     options,
     grants,
@@ -313,6 +437,7 @@ export function EquityForm() {
   );
 
   return (
+    <>
     <div className="grant-form">
       <section
         className={`panel grants-panel${
@@ -534,6 +659,30 @@ export function EquityForm() {
       </section>
 
       <section
+        className={`panel${collapsed.tools ? " panel--collapsed" : ""}`}
+        onClick={collapsed.tools ? () => toggle("tools") : undefined}
+      >
+        <PanelHeader
+          title="Tools"
+          collapsed={!!collapsed.tools}
+          onToggle={() => toggle("tools")}
+        />
+        {!collapsed.tools && (
+          <div className="tools-list">
+            <button type="button" className="btn-add" onClick={exportJson}>
+              Export all data as JSON
+            </button>
+            <button type="button" className="btn-add" onClick={exportExcel}>
+              Export all data as Excel
+            </button>
+            <button type="button" className="btn-add" onClick={exportPdf}>
+              Export report as PDF
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section
         className={`panel${collapsed.disclaimer ? " panel--collapsed" : ""}`}
         onClick={collapsed.disclaimer ? () => toggle("disclaimer") : undefined}
       >
@@ -549,5 +698,22 @@ export function EquityForm() {
         )}
       </section>
     </div>
+
+    {/* Print-only report; a sibling of (not nested in) .grant-form so the print
+        stylesheet can hide the form and still show the report. */}
+    <ReportDocument
+      options={options}
+      grants={grants}
+      companyValuation={companyValuation}
+      totalGrantShares={totalGrantShares}
+      totalGrantFdFraction={totalGrantFdFraction}
+      totalGrantCurrentValue={totalGrantCurrentValue}
+      annual={annual}
+      cashByYear={cashByYear}
+      hypothetical={hypothetical}
+      dilutionByMultiplier={dilutionByMultiplier}
+      generatedDate={reportDate}
+    />
+    </>
   );
 }
