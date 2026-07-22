@@ -17,6 +17,7 @@ import { annualEquityByYear, buildCombinedSchedule } from "@/lib/schedule";
 import { formatPercent, formatShares, groupDigits, stripDigits } from "@/lib/format";
 import { HypotheticalEquity } from "@/components/hypothetical-equity";
 import { DisclaimerText } from "@/components/disclaimer-text";
+import { PanelHeader } from "@/components/panel-header";
 import {
   HYPOTHETICAL_MULTIPLIERS,
   hypotheticalMatrixByYear,
@@ -93,6 +94,33 @@ function decodeState(search: string): FormState | null {
 
 export function EquityForm() {
   const [state, setState] = useState<FormState>(defaultState);
+
+  // Which panels are collapsed, keyed by a stable panel id. Empty = all open.
+  // Purely a view preference, so it stays out of the URL-mirrored form state.
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const toggle = (id: string) =>
+    setCollapsed((c) => ({ ...c, [id]: !c[id] }));
+
+  // Drag-to-reorder for the grant cards. `dragIndex` is the grant being dragged,
+  // `overIndex` the card currently under the cursor (for a drop-target outline).
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+
+  function moveGrant(from: number, to: number) {
+    if (from === to) return;
+    userEdited.current = true;
+    setState((s) => {
+      const grants = [...s.grants];
+      const [moved] = grants.splice(from, 1);
+      grants.splice(to, 0, moved);
+      return { ...s, grants };
+    });
+  }
+
+  function clearDrag() {
+    setDragIndex(null);
+    setOverIndex(null);
+  }
 
   // On mount, hydrate from the URL if present; otherwise fall back to defaults
   // with today's dates. Runs after mount to avoid a server/client hydration
@@ -259,75 +287,135 @@ export function EquityForm() {
 
   return (
     <div className="grant-form">
-      <section className="panel grants-panel">
-        <div className="panel-head">
-          <h2>Grants</h2>
-          <button type="button" className="btn-add" onClick={addGrant}>
-            + Add grant
-          </button>
-        </div>
+      <section
+        className={`panel grants-panel${
+          collapsed.grants ? " panel--collapsed" : ""
+        }`}
+        onClick={collapsed.grants ? () => toggle("grants") : undefined}
+      >
+        <PanelHeader
+          title="Stock option grants"
+          collapsed={!!collapsed.grants}
+          onToggle={() => toggle("grants")}
+          action={
+            <button type="button" className="btn-add" onClick={addGrant}>
+              + Add grant
+            </button>
+          }
+        />
 
-        {grants.map((grant, i) => (
-          <GrantEditor
-            key={grant.id}
-            grant={grant}
-            index={i}
-            preferredPricePerShare={options.preferredPricePerShare}
-            fullyDilutedShares={options.fullyDilutedShares}
-            onChange={(field, value) => updateGrant(i, field, value)}
-            onRemove={() => removeGrant(i)}
-            canRemove={grants.length > 1}
-          />
-        ))}
+        {!collapsed.grants && (
+          <>
+            {grants.map((grant, i) => (
+              <GrantEditor
+                key={grant.id}
+                grant={grant}
+                index={i}
+                preferredPricePerShare={options.preferredPricePerShare}
+                fullyDilutedShares={options.fullyDilutedShares}
+                onChange={(field, value) => updateGrant(i, field, value)}
+                onRemove={() => removeGrant(i)}
+                canRemove={grants.length > 1}
+                canReorder={grants.length > 1}
+                isDragging={dragIndex === i}
+                isDragOver={overIndex === i && dragIndex !== i}
+                onDragStart={() => setDragIndex(i)}
+                onDragOverCard={() => {
+                  if (dragIndex !== null && dragIndex !== i) setOverIndex(i);
+                }}
+                onDropCard={() => {
+                  if (dragIndex !== null) moveGrant(dragIndex, i);
+                  clearDrag();
+                }}
+                onDragEnd={clearDrag}
+              />
+            ))}
 
-        {grants.length > 1 && (
-          <div className="grants-total">
-            <div className="grants-total-field">
-              <span className="grants-total-label">
-                Total share count for all grants
-              </span>
-              <span className="grants-total-value">
-                {formatShares(totalGrantShares)}
-              </span>
-            </div>
-            <div className="grants-total-field">
-              <span className="grants-total-label">Total fully diluted %</span>
-              <span className="grants-total-value">
-                {formatPercent(totalGrantFdFraction)}
-              </span>
-            </div>
-          </div>
+            {grants.length > 1 && (
+              <div className="grants-total">
+                <div className="grants-total-field">
+                  <span className="grants-total-label">
+                    Total share count for all grants
+                  </span>
+                  <span className="grants-total-value">
+                    {formatShares(totalGrantShares)}
+                  </span>
+                </div>
+                <div className="grants-total-field">
+                  <span className="grants-total-label">
+                    Total fully diluted %
+                  </span>
+                  <span className="grants-total-value">
+                    {formatPercent(totalGrantFdFraction)}
+                  </span>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </section>
 
-      <section className="panel">
-        <h2>Annual compensation</h2>
-        <AnnualCompensation
-          annual={annual}
-          cashByYear={cashByYear}
-          onCashChange={updateCash}
+      <section
+        className={`panel${collapsed.annual ? " panel--collapsed" : ""}`}
+        onClick={collapsed.annual ? () => toggle("annual") : undefined}
+      >
+        <PanelHeader
+          title="Annual compensation"
+          collapsed={!!collapsed.annual}
+          onToggle={() => toggle("annual")}
+        />
+        {!collapsed.annual && (
+          <AnnualCompensation
+            annual={annual}
+            cashByYear={cashByYear}
+            onCashChange={updateCash}
+          />
+        )}
+      </section>
+
+      <section
+        className={`panel${collapsed.hypothetical ? " panel--collapsed" : ""}`}
+        onClick={collapsed.hypothetical ? () => toggle("hypothetical") : undefined}
+      >
+        <PanelHeader
+          title="Equity value at future company valuations"
+          collapsed={!!collapsed.hypothetical}
+          onToggle={() => toggle("hypothetical")}
+        />
+        {!collapsed.hypothetical && (
+          <HypotheticalEquity
+            matrix={hypothetical}
+            baseValuation={companyValuation}
+            dilutionByMultiplier={dilutionByMultiplier}
+            onDilutionChange={updateDilution}
+            customMultiplier={customMultiplier}
+            onCustomMultiplierChange={updateCustomMultiplier}
+          />
+        )}
+      </section>
+
+      <section
+        className={`panel${collapsed.vesting ? " panel--collapsed" : ""}`}
+        onClick={collapsed.vesting ? () => toggle("vesting") : undefined}
+      >
+        <PortfolioTable
+          schedule={schedule}
+          collapsed={!!collapsed.vesting}
+          onToggle={() => toggle("vesting")}
         />
       </section>
 
-      <section className="panel">
-        <h2>Equity value at future company valuations</h2>
-        <HypotheticalEquity
-          matrix={hypothetical}
-          baseValuation={companyValuation}
-          dilutionByMultiplier={dilutionByMultiplier}
-          onDilutionChange={updateDilution}
-          customMultiplier={customMultiplier}
-          onCustomMultiplierChange={updateCustomMultiplier}
+      <section
+        className={`panel${collapsed.settings ? " panel--collapsed" : ""}`}
+        onClick={collapsed.settings ? () => toggle("settings") : undefined}
+      >
+        <PanelHeader
+          title="Settings"
+          collapsed={!!collapsed.settings}
+          onToggle={() => toggle("settings")}
         />
-      </section>
-
-      <section className="panel">
-        <PortfolioTable schedule={schedule} />
-      </section>
-
-      <section className="panel">
-        <h2>Settings</h2>
-        <div className="field-solo">
+        {!collapsed.settings && (
+        <div className="field-grid settings-grid">
           <p>
             <label htmlFor="preferredPricePerShare">
               Preferred price per share
@@ -385,13 +473,23 @@ export function EquityForm() {
             />
           </p>
         </div>
+        )}
       </section>
 
-      <section className="panel">
-        <h2>Disclaimer</h2>
-        <div className="disclaimer-text">
-          <DisclaimerText />
-        </div>
+      <section
+        className={`panel${collapsed.disclaimer ? " panel--collapsed" : ""}`}
+        onClick={collapsed.disclaimer ? () => toggle("disclaimer") : undefined}
+      >
+        <PanelHeader
+          title="Disclaimer"
+          collapsed={!!collapsed.disclaimer}
+          onToggle={() => toggle("disclaimer")}
+        />
+        {!collapsed.disclaimer && (
+          <div className="disclaimer-text">
+            <DisclaimerText />
+          </div>
+        )}
       </section>
     </div>
   );

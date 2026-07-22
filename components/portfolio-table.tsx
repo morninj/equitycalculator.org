@@ -5,6 +5,8 @@ import { formatShares, formatValue } from "@/lib/format";
 import { todayISO } from "@/lib/grants";
 import type { CombinedSchedule, Series } from "@/lib/schedule";
 import { absoluteMonth } from "@/lib/vesting";
+import { VestingGantt } from "@/components/vesting-gantt";
+import { PanelHeader } from "@/components/panel-header";
 
 // Highlight class for the cell at the current-month column, or undefined.
 function currentCol(i: number, currentIndex: number): string | undefined {
@@ -78,7 +80,15 @@ function SectionBand({
   );
 }
 
-export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
+export function PortfolioTable({
+  schedule,
+  collapsed,
+  onToggle,
+}: {
+  schedule: CombinedSchedule;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
   const { columns, grants, totals } = schedule;
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -109,21 +119,30 @@ export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
 
   return (
     <>
-      <div className="panel-head">
-        <h2>Vesting schedule</h2>
-        {currentIndex >= 0 && (
-          <button type="button" className="link-btn" onClick={goToCurrentMonth}>
-            Go to this month
-          </button>
-        )}
-      </div>
+      <PanelHeader
+        title="Vesting schedule"
+        collapsed={collapsed}
+        onToggle={onToggle}
+        action={
+          currentIndex >= 0 ? (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={goToCurrentMonth}
+            >
+              Go to this month
+            </button>
+          ) : undefined
+        }
+      />
 
-      {colCount === 0 ? (
-        <p className="table-empty">
-          Enter a vesting date to see the vesting schedule.
-        </p>
-      ) : (
-        <div className="table-scroll" ref={scrollRef}>
+      {!collapsed &&
+        (colCount === 0 ? (
+          <p className="table-empty">
+            Enter a vesting date to see the vesting schedule.
+          </p>
+        ) : (
+          <div className="table-scroll" ref={scrollRef}>
           <table>
             <thead>
             <tr>
@@ -172,7 +191,9 @@ export function PortfolioTable({ schedule }: { schedule: CombinedSchedule }) {
           )}
           </table>
         </div>
-      )}
+        ))}
+
+      {!collapsed && colCount > 0 && <VestingGantt schedule={schedule} />}
     </>
   );
 }

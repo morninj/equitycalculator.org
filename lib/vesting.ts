@@ -98,3 +98,16 @@ export function labelForAbsoluteMonth(abs: number): string {
   const month = ((abs % 12) + 12) % 12;
   return `${MONTH_NAMES[month]} ${year}`;
 }
+
+// "April 15, 2022" — the month label with a specific day of month spliced in.
+export function labelForAbsoluteMonthDay(abs: number, day: number): string {
+  const year = Math.floor(abs / 12);
+  const month = ((abs % 12) + 12) % 12;
+  return `${MONTH_NAMES[month]} ${day}, ${year}`;
+}
+
+// Day-of-month (1-31) from a "YYYY-MM-DD" date, or 0 if missing/invalid.
+export function dayOfMonth(date: string): number {
+  const m = /^\d{4}-\d{2}-(\d{2})$/.exec(date);
+  return m ? Number(m[1]) : 0;
+}
