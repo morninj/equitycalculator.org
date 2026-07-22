@@ -33,7 +33,9 @@ terminal utility, not a marketing site or SaaS product. Restraint over polish.
   numeric fields (cliff, duration, cadence, percent) are compact, not full-width.
 - **Vesting table:** bordered panel, monospace, right-aligned tabular numbers.
   The row-label column is sticky so it stays visible when the schedule scrolls
-  wide. A stronger divider separates the monthly rows from the cumulative rows.
+  wide. All borders — the outer frame and every internal divider — use the light
+  `--line` hairline, matching the chart boxes; grouping reads from bold labels
+  and tinted section bands rather than heavier rules.
 
 Do not add color beyond the token set, and do not introduce a second typeface,
 without explicit approval.

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "equitycalculator.org",
-  description: "Illustrative value calculator for startup equity option grants.",
+  description: "Stock option calculator",
 };
 
 export const viewport: Viewport = {

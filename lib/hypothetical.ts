@@ -4,9 +4,23 @@
 // since you would not exercise an option priced above the share value.
 
 import type { CombinedSchedule } from "./schedule";
+import type { ValueMethod } from "./grants";
 
 // "Current value" is 1x; the rest are upside scenarios.
 export const HYPOTHETICAL_MULTIPLIERS = [1, 1.5, 2, 5, 10, 20] as const;
+
+// Per-share dollar gain at a given price. Net of strike by default; the full
+// price (strike ignored) under the "preferred-only" method. Floored at zero so
+// underwater grants never contribute negative value.
+function gainPerShare(
+  price: number,
+  strikePrice: number,
+  valueMethod?: ValueMethod
+): number {
+  const gain =
+    valueMethod === "preferred-only" ? price : price - strikePrice;
+  return gain > 0 ? gain : 0;
+}
 
 export type HypotheticalGrantInput = {
   totalShares: number;
@@ -18,14 +32,15 @@ export type HypotheticalPoint = { multiplier: number; value: number };
 export function hypotheticalEquityValues(
   grants: HypotheticalGrantInput[],
   preferredPricePerShare: number,
-  multipliers: readonly number[] = HYPOTHETICAL_MULTIPLIERS
+  multipliers: readonly number[] = HYPOTHETICAL_MULTIPLIERS,
+  valueMethod?: ValueMethod
 ): HypotheticalPoint[] {
   return multipliers.map((multiplier) => {
     const price = preferredPricePerShare * multiplier;
-    const value = grants.reduce((sum, g) => {
-      const gain = price - g.strikePrice;
-      return sum + (gain > 0 ? g.totalShares * gain : 0);
-    }, 0);
+    const value = grants.reduce(
+      (sum, g) => sum + g.totalShares * gainPerShare(price, g.strikePrice, valueMethod),
+      0
+    );
     return { multiplier, value };
   });
 }
@@ -51,7 +66,8 @@ export function hypotheticalMatrixByYear(
   schedule: CombinedSchedule,
   strikeById: Record<string, number>,
   preferredPricePerShare: number,
-  multipliers: readonly number[] = HYPOTHETICAL_MULTIPLIERS
+  multipliers: readonly number[] = HYPOTHETICAL_MULTIPLIERS,
+  valueMethod?: ValueMethod
 ): HypotheticalMatrix {
   const mults = [...multipliers];
   if (schedule.columns.length === 0) {
@@ -85,8 +101,7 @@ export function hypotheticalMatrixByYear(
       const price = preferredPricePerShare * m;
       let value = 0;
       perGrant?.forEach((shares, id) => {
-        const gain = price - (strikeById[id] ?? 0);
-        if (gain > 0) value += shares * gain;
+        value += shares * gainPerShare(price, strikeById[id] ?? 0, valueMethod);
       });
       totals[mi] += value;
       return value;

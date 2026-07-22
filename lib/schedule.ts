@@ -9,6 +9,7 @@ import {
   vestedSharesAtMonth,
   vestedSharesRawAtMonth,
 } from "./vesting";
+import type { ValueMethod } from "./grants";
 
 export type CombinedGrantInput = {
   id: string;
@@ -29,6 +30,9 @@ export type CombinedGrantInput = {
 export type CombinedInputs = {
   preferredPricePerShare: number;
   grants: CombinedGrantInput[];
+  // How to price a vested share into dollars. Defaults to "net-strike" (the
+  // preferred price less the grant's strike) when omitted.
+  valueMethod?: ValueMethod;
 };
 
 export type Series = {
@@ -196,7 +200,12 @@ export function buildCombinedSchedule(
 
   const grants: GrantSeries[] = inputs.grants.map((g, gi) => {
     const span = spans[gi];
-    const gain = inputs.preferredPricePerShare - g.strikePrice;
+    // Per-share dollar gain: net of strike by default, or the full preferred
+    // price when the "preferred-only" method is selected.
+    const gain =
+      inputs.valueMethod === "preferred-only"
+        ? inputs.preferredPricePerShare
+        : inputs.preferredPricePerShare - g.strikePrice;
 
     const cumulativeShares: number[] = [];
     const cumulativeValue: number[] = [];
