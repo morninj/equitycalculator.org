@@ -27,6 +27,15 @@ export type Grant = {
   milestoneDate: string;
 };
 
+// How a grant's dollar value is calculated:
+//  - "net-strike": shares x (preferred PPS - strike price)  [default]
+//  - "preferred-only": shares x preferred PPS (ignores the strike price)
+export type ValueMethod = "net-strike" | "preferred-only";
+
+export function isValueMethod(v: unknown): v is ValueMethod {
+  return v === "net-strike" || v === "preferred-only";
+}
+
 // Global company terms, shared across all grants — not tied to any one grant.
 export type Options = {
   name: string;
@@ -34,12 +43,15 @@ export type Options = {
   // Total fully diluted share count for the company — used as the denominator
   // for ownership math.
   fullyDilutedShares: string;
+  // Methodology for converting vested shares into a dollar value.
+  valueMethod: ValueMethod;
 };
 
 export const defaultOptions: Options = {
   name: "",
   preferredPricePerShare: "5.00",
   fullyDilutedShares: "10000000",
+  valueMethod: "net-strike",
 };
 
 // Today's date as "YYYY-MM-DD" in the user's local timezone.

@@ -178,7 +178,7 @@ export function PortfolioTable({
           {grants.length > 1 && (
             <tbody className="totals-group">
               <SectionBand
-                label="Portfolio total"
+                label="All grants"
                 colCount={colCount}
                 currentIndex={currentIndex}
               />

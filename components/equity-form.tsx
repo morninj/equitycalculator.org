@@ -9,17 +9,26 @@ import {
   defaultOptions,
   type Grant,
   hydrateGrant,
+  isValueMethod,
   makeGrant,
   type Options,
   todayISO,
 } from "@/lib/grants";
 import { annualEquityByYear, buildCombinedSchedule } from "@/lib/schedule";
-import { formatPercent, formatShares, groupDigits, stripDigits } from "@/lib/format";
+import {
+  formatPercent,
+  formatShares,
+  formatValue,
+  groupDigits,
+  stripDigits,
+} from "@/lib/format";
 import { HypotheticalEquity } from "@/components/hypothetical-equity";
 import { DisclaimerText } from "@/components/disclaimer-text";
+import { FieldHelp } from "@/components/field-help";
 import { PanelHeader } from "@/components/panel-header";
 import {
   HYPOTHETICAL_MULTIPLIERS,
+  hypotheticalEquityValues,
   hypotheticalMatrixByYear,
 } from "@/lib/hypothetical";
 
@@ -72,6 +81,9 @@ function decodeState(search: string): FormState | null {
           obj.options?.fullyDilutedShares ??
             defaultOptions.fullyDilutedShares
         ),
+        valueMethod: isValueMethod(obj.options?.valueMethod)
+          ? obj.options.valueMethod
+          : defaultOptions.valueMethod,
       },
       grants,
       cashByYear:
@@ -157,7 +169,7 @@ export function EquityForm() {
     );
   }, [state]);
 
-  function updateOptions(field: keyof Options, value: string) {
+  function updateOptions<K extends keyof Options>(field: K, value: Options[K]) {
     userEdited.current = true;
     setState((s) => ({ ...s, options: { ...s.options, [field]: value } }));
   }
@@ -252,6 +264,7 @@ export function EquityForm() {
         Number(g.vestingCadenceValue) * CADENCE_UNIT_MONTHS[g.vestingCadenceUnit],
       vestingDate: g.milestoneDate,
     })),
+    valueMethod: options.valueMethod,
   });
 
   const annual = annualEquityByYear(schedule);
@@ -272,6 +285,19 @@ export function EquityForm() {
   const totalGrantFdFraction =
     fdSharesTotal > 0 ? totalGrantShares / fdSharesTotal : 0;
 
+  // Combined value of every grant's full share count at the current valuation
+  // (the 1x multiplier), priced by the selected value method — same math as the
+  // hypothetical "Current" column.
+  const totalGrantCurrentValue = hypotheticalEquityValues(
+    grants.map((g) => ({
+      totalShares: Number(g.totalShares) || 0,
+      strikePrice: Number(g.strikePrice) || 0,
+    })),
+    Number(options.preferredPricePerShare) || 0,
+    [1],
+    options.valueMethod
+  )[0].value;
+
   // Vested equity value per year at a range of share-price multipliers, plus a
   // final user-editable custom column.
   const multipliers = [
@@ -282,7 +308,8 @@ export function EquityForm() {
     schedule,
     Object.fromEntries(grants.map((g) => [g.id, Number(g.strikePrice)])),
     Number(options.preferredPricePerShare) || 0,
-    multipliers
+    multipliers,
+    options.valueMethod
   );
 
   return (
@@ -331,78 +358,34 @@ export function EquityForm() {
               />
             ))}
 
-            {grants.length > 1 && (
-              <div className="grants-total">
-                <div className="grants-total-field">
-                  <span className="grants-total-label">
-                    Total share count for all grants
-                  </span>
-                  <span className="grants-total-value">
-                    {formatShares(totalGrantShares)}
-                  </span>
-                </div>
-                <div className="grants-total-field">
-                  <span className="grants-total-label">
-                    Total fully diluted %
-                  </span>
-                  <span className="grants-total-value">
-                    {formatPercent(totalGrantFdFraction)}
-                  </span>
-                </div>
+            <div className="grants-total">
+              <div className="grants-total-field">
+                <span className="grants-total-label">
+                  Total share count for all grants
+                </span>
+                <span className="grants-total-value">
+                  {formatShares(totalGrantShares)}
+                </span>
               </div>
-            )}
+              <div className="grants-total-field">
+                <span className="grants-total-label">
+                  Total fully diluted %
+                </span>
+                <span className="grants-total-value">
+                  {formatPercent(totalGrantFdFraction)}
+                </span>
+              </div>
+              <div className="grants-total-field">
+                <span className="grants-total-label">
+                  Total value (at current valuation)
+                </span>
+                <span className="grants-total-value">
+                  {formatValue(totalGrantCurrentValue)}
+                </span>
+              </div>
+            </div>
           </>
         )}
-      </section>
-
-      <section
-        className={`panel${collapsed.annual ? " panel--collapsed" : ""}`}
-        onClick={collapsed.annual ? () => toggle("annual") : undefined}
-      >
-        <PanelHeader
-          title="Annual compensation"
-          collapsed={!!collapsed.annual}
-          onToggle={() => toggle("annual")}
-        />
-        {!collapsed.annual && (
-          <AnnualCompensation
-            annual={annual}
-            cashByYear={cashByYear}
-            onCashChange={updateCash}
-          />
-        )}
-      </section>
-
-      <section
-        className={`panel${collapsed.hypothetical ? " panel--collapsed" : ""}`}
-        onClick={collapsed.hypothetical ? () => toggle("hypothetical") : undefined}
-      >
-        <PanelHeader
-          title="Equity value at future company valuations"
-          collapsed={!!collapsed.hypothetical}
-          onToggle={() => toggle("hypothetical")}
-        />
-        {!collapsed.hypothetical && (
-          <HypotheticalEquity
-            matrix={hypothetical}
-            baseValuation={companyValuation}
-            dilutionByMultiplier={dilutionByMultiplier}
-            onDilutionChange={updateDilution}
-            customMultiplier={customMultiplier}
-            onCustomMultiplierChange={updateCustomMultiplier}
-          />
-        )}
-      </section>
-
-      <section
-        className={`panel${collapsed.vesting ? " panel--collapsed" : ""}`}
-        onClick={collapsed.vesting ? () => toggle("vesting") : undefined}
-      >
-        <PortfolioTable
-          schedule={schedule}
-          collapsed={!!collapsed.vesting}
-          onToggle={() => toggle("vesting")}
-        />
       </section>
 
       <section
@@ -464,6 +447,30 @@ export function EquityForm() {
             </span>
           </p>
           <p>
+            <span className="field-label-row">
+              <label htmlFor="valueMethod">Value calculation method</label>
+              <FieldHelp
+                label="About the value calculation method"
+                text="The typical way to calculate the dollar value of a share is to subtract the strike price from the preferred price. Alternatively, you can just use the preferred price, but this doesn't account for the cost of exercise the option."
+              />
+            </span>
+            <select
+              id="valueMethod"
+              value={options.valueMethod}
+              onChange={(e) =>
+                updateOptions(
+                  "valueMethod",
+                  isValueMethod(e.target.value)
+                    ? e.target.value
+                    : defaultOptions.valueMethod
+                )
+              }
+            >
+              <option value="net-strike">Preferred PPS − strike price</option>
+              <option value="preferred-only">Preferred PPS only</option>
+            </select>
+          </p>
+          <p>
             <label htmlFor="optionsName">Grantee name</label>
             <input
               id="optionsName"
@@ -474,6 +481,56 @@ export function EquityForm() {
           </p>
         </div>
         )}
+      </section>
+
+      <section
+        className={`panel${collapsed.annual ? " panel--collapsed" : ""}`}
+        onClick={collapsed.annual ? () => toggle("annual") : undefined}
+      >
+        <PanelHeader
+          title="Annual compensation"
+          collapsed={!!collapsed.annual}
+          onToggle={() => toggle("annual")}
+        />
+        {!collapsed.annual && (
+          <AnnualCompensation
+            annual={annual}
+            cashByYear={cashByYear}
+            onCashChange={updateCash}
+          />
+        )}
+      </section>
+
+      <section
+        className={`panel${collapsed.hypothetical ? " panel--collapsed" : ""}`}
+        onClick={collapsed.hypothetical ? () => toggle("hypothetical") : undefined}
+      >
+        <PanelHeader
+          title="Equity value at future company valuations"
+          collapsed={!!collapsed.hypothetical}
+          onToggle={() => toggle("hypothetical")}
+        />
+        {!collapsed.hypothetical && (
+          <HypotheticalEquity
+            matrix={hypothetical}
+            baseValuation={companyValuation}
+            dilutionByMultiplier={dilutionByMultiplier}
+            onDilutionChange={updateDilution}
+            customMultiplier={customMultiplier}
+            onCustomMultiplierChange={updateCustomMultiplier}
+          />
+        )}
+      </section>
+
+      <section
+        className={`panel${collapsed.vesting ? " panel--collapsed" : ""}`}
+        onClick={collapsed.vesting ? () => toggle("vesting") : undefined}
+      >
+        <PortfolioTable
+          schedule={schedule}
+          collapsed={!!collapsed.vesting}
+          onToggle={() => toggle("vesting")}
+        />
       </section>
 
       <section

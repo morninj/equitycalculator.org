@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0]
+
+- New Settings option, "Value calculation method": choose how each grant's dollar value is computed — "Preferred PPS − strike price" (the default, unchanged behavior) or "Preferred PPS only", which uses the full preferred price and ignores the strike. Applies across the annual, hypothetical, and totals figures. A "?" help icon next to the label explains the two methods.
+- Settings now sits directly below Stock option grants (it feeds the calculations below it).
+- Grant totals: added "Total value (at current valuation)", and the totals now show even with a single grant. They render as a full-width footer bar flush with the bottom of the grants panel, split into three equal centered columns.
+- Vesting schedule: section bands (grant names and the group total) are now neutral gray instead of green, and the group-total band reads "All grants" instead of "Portfolio total".
+- Visual polish: all tables use the same light hairline borders as the charts (outer frame and internal dividers), with no doubled edge on the right/bottom; the annual table and its charts bottom-align; page and inter-section spacing is squared up with the viewport margins.
+
 ## [0.5.0]
 
 - Vesting Gantt: fixed the "today" line and the vested tranches. Each tranche now spans its full month, and the today marker sits proportionally inside the most recent tranche (day-accurate) instead of every bar snapping flush to a month-centered today line. The most recent tranche is always a visible block.

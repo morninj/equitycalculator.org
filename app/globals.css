@@ -49,7 +49,7 @@ body {
 .app {
   max-width: none;
   margin: 0;
-  padding: 20px 20px 64px;
+  padding: 20px;
 }
 
 /* ---- Panels: the three top-level sections read as distinct cards. ---- */
@@ -59,7 +59,16 @@ body {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   padding: 14px 16px 16px;
-  margin-bottom: 16px;
+  /* Matches the app's side padding so the gap between sections equals the gap
+     from a section to the viewport edge. */
+  margin-bottom: 20px;
+}
+
+/* The last panel's trailing margin would stack on top of the app's bottom
+   padding, leaving a lopsided gap below the final card. Drop it so the space
+   below the last panel matches the padding above the first. */
+.panel:last-child {
+  margin-bottom: 0;
 }
 
 .panel-head {
@@ -155,13 +164,13 @@ h2 {
   overflow: hidden;
 }
 
-/* Settings reuses the gridlined field table but has 4 fields, so 4 columns fill
-   one row cleanly. 4 divides evenly by the responsive 2- and 1-column steps
-   below, so no empty cell ever dangles. Placed after the base rule (equal
-   specificity) so it wins on desktop; the narrower `.field-grid` media rules
-   come later in the file and take over below 640px. */
+/* Settings reuses the gridlined field table but has 5 fields, so 5 columns fill
+   one row cleanly. Placed after the base rule (equal specificity) so it wins on
+   desktop; the narrower `.field-grid` media rules come later in the file and
+   take over below 640px. The 5th field spans the row's remainder at the 2-column
+   step so an odd count never leaves an empty gridline cell (see media query). */
 .settings-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .field-grid p {
@@ -173,6 +182,67 @@ h2 {
 /* Label sits tight above its input. */
 .field-grid label {
   margin-bottom: 3px;
+}
+
+/* A label paired with a "?" help affordance on one line. The row owns the
+   bottom spacing so the label and icon stay baseline-aligned above the input. */
+.field-label-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+
+.field-label-row label {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+/* Small round "?" trigger. Overrides the base button chrome (padding/size) to a
+   compact muted glyph that darkens on hover/focus. */
+.field-help {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+  cursor: help;
+  /* Nudge up so the icon sits centered between the input and the cell's top
+     edge rather than baseline-aligned low against the label. */
+  transform: translateY(-2px);
+}
+
+.field-help:hover,
+.field-help:focus-visible {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+/* Tooltip body, portaled to <body> and fixed-positioned (left/top set inline to
+   the trigger's center-top); the transform lifts it above and centers it. */
+.field-help-tip {
+  position: fixed;
+  z-index: 200;
+  transform: translate(-50%, calc(-100% - 8px));
+  max-width: 264px;
+  padding: 8px 10px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 /* Inputs fill their cell so every column lines up. */
@@ -252,18 +322,30 @@ h2 {
   text-align: left;
 }
 
-/* Combined ownership across all grants — a summary strip below the grant cards. */
+/* Combined ownership across all grants — a gray footer bar flush with the bottom
+   of the grants panel. Negative margins cancel the panel's padding so the strip
+   bleeds to the inner edges; the three fields split the width into equal thirds,
+   divided by hairlines (1px grid gaps over a line-colored background). */
 .grants-total {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
-  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin: 16px -16px -16px;
+  background: var(--line);
+  border-top: 1px solid var(--line);
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+  overflow: hidden;
 }
 
 .grants-total-field {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
+  padding: 12px 10px;
+  background: var(--panel);
+  text-align: center;
 }
 
 .grants-total-label {
@@ -274,6 +356,7 @@ h2 {
 .grants-total-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 /* Currency input: a "$" prefix inside a bordered box that matches other inputs. */
@@ -539,7 +622,7 @@ button:hover {
 
 .table-scroll {
   overflow-x: auto;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
 }
@@ -558,6 +641,23 @@ td {
   transition: box-shadow 0.08s ease;
 }
 
+/* The container already frames the table, so drop the trailing cell borders on
+   the outer edges — otherwise the last column's right border and the last row's
+   bottom border double up against the frame and read as a heavier line. The
+   last row is either the tfoot (annual table) or the final tbody's last row
+   (the multi-tbody vesting schedule, which has no tfoot). */
+tr > th:last-child,
+tr > td:last-child {
+  border-right: none;
+}
+
+tfoot tr:last-child > th,
+tfoot tr:last-child > td,
+tbody:last-child tr:last-child > th,
+tbody:last-child tr:last-child > td {
+  border-bottom: none;
+}
+
 /* Subtle yellow tint on cell hover, layered over whatever background the cell
    already has (same inset-shadow trick as the current-month column) so it reads
    consistently on white cells, section bands, and the sticky label column. */
@@ -570,7 +670,7 @@ thead th {
   background: var(--panel);
   font-weight: 700;
   text-align: right;
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 /* Numeric body cells align on the decimal. */
@@ -588,19 +688,21 @@ thead th:first-child {
   text-align: left;
   font-weight: 700;
   background: var(--panel);
-  border-right: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line);
 }
 
-/* Grant / totals section bands: a colored full-width row naming the group. */
+/* Section bands naming each group (per-grant name + the "All grants" total): a
+   neutral gray full-width row, so the band reads as a label without the green
+   accent. */
 .section-row th[scope="row"],
 .section-row td {
-  background: var(--accent-weak);
-  border-top: 2px solid var(--line-strong);
-  border-bottom: 1px solid var(--line-strong);
+  background: var(--bg);
+  border-top: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .section-row th[scope="row"] {
-  color: var(--accent);
+  color: var(--ink);
   z-index: 2;
 }
 
@@ -614,11 +716,11 @@ thead th:first-child {
 .grant-group tr:nth-child(3) td,
 .totals-group tr:nth-child(3) th,
 .totals-group tr:nth-child(3) td {
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 /* Current-month column highlight. An inset shadow tints the cell over whatever
-   background it already has (white cells, green section bands, sticky labels)
+   background it already has (white cells, gray section bands, sticky labels)
    instead of replacing it, so the tint reads consistently down the column. */
 .col-current {
   box-shadow: inset 0 0 0 999px rgba(28, 28, 26, 0.05);
@@ -654,7 +756,7 @@ thead th.col-current {
 /* A narrow table that hugs its content rather than spanning full width. */
 .annual-wrap {
   display: inline-block;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--panel);
@@ -702,7 +804,7 @@ thead th.col-current {
   text-align: right;
   font-weight: 700;
   color: var(--ink);
-  border-top: 2px solid var(--line-strong);
+  border-top: 2px solid var(--line);
   /* Trim 1px so the bold total row reads visually centered under its heavy
      top border (font cap-height otherwise sits slightly bottom-heavy). */
   padding-bottom: 4px;
@@ -758,12 +860,19 @@ thead th.col-current {
     gap: 16px;
   }
 
-  /* The table keeps its natural height and never stretches; the chart boxes
-     grow to match the row's height (the table, when it's the taller of the two)
-     so the three panels bottom-align. */
+  /* The table keeps its natural width but stretches to the row's height so its
+     bottom border lines up exactly with the two chart boxes — whichever of the
+     three is naturally tallest sets the height and the others grow to match. */
   .annual-layout .annual-wrap {
     flex: 0 0 auto;
-    align-self: flex-start;
+    align-self: stretch;
+  }
+
+  /* Fill the stretched wrapper so the total row stays pinned to the bottom
+     border; any extra height is shared across the body rows rather than pooling
+     as a gap below the last row. */
+  .annual-layout .annual-table {
+    height: 100%;
   }
 
   .annual-layout .chart-row {
@@ -1193,7 +1302,7 @@ thead th.col-current {
   font-weight: 400;
 }
 
-/* Editable dilution row: muted label, percent input per column, and the heavier
+/* Editable dilution row: muted label, percent input per column, and the light
    rule that separates the header block from the year rows below. */
 .annual-table .dilution-row th[scope="row"] {
   color: var(--muted);
@@ -1202,7 +1311,7 @@ thead th.col-current {
 
 .annual-table .dilution-row th[scope="row"],
 .annual-table .dilution-row td {
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 .dilution-cell {
@@ -1309,11 +1418,18 @@ thead th.col-current {
 
 @media (max-width: 640px) {
   .app {
-    padding: 16px 14px 48px;
+    padding: 16px 14px;
   }
 
   .panel {
     padding: 12px 12px 14px;
+    /* Matches the mobile side padding (14px) so section gaps stay square. */
+    margin-bottom: 14px;
+  }
+
+  /* Bleed to the panel's mobile padding so the footer stays flush at the edges. */
+  .grants-total {
+    margin: 16px -12px -14px;
   }
 
   /* Five monospace columns can't fit a phone; drop to two so labels and inputs
@@ -1328,6 +1444,12 @@ thead th.col-current {
 
   /* The compound "Every N [unit]" cadence control needs the full row width. */
   .field-cadence {
+    grid-column: 1 / -1;
+  }
+
+  /* Settings has 5 fields; in the 2-column layout the odd last one would leave
+     an empty gridline cell, so span it across the row. */
+  .settings-grid p:last-child {
     grid-column: 1 / -1;
   }
 
