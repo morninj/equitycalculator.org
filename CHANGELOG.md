@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0]
+
+- New "Tools" section (just above the Disclaimer) with three ways to export your data:
+  - **Export all data as JSON** — the raw inputs (the same shape mirrored into the shareable URL) plus every calculated table: grant totals, annual compensation, the future-value matrix, and the full vesting schedule.
+  - **Export all data as Excel** — a real `.xlsx` workbook whose tabs mirror the page (Settings, Grants, Annual compensation, Future value, Vesting schedule). Currency and percentage cells are formatted as such, header rows are bold, and numbers stay numeric. Built with no third-party dependencies, so it opens cleanly without Excel's "file format and extension don't match" warning.
+  - **Export report as PDF** — a print-formatted, paginated report sized for US Letter (via the browser's print-to-PDF): a summary block, grants, annual compensation, equity value at future company valuations, and the disclaimer.
+- Dilution is now reflected everywhere: the future-value figures in all three exports (JSON, Excel, PDF) apply the same per-column dilution haircut shown in the on-page table, and the PDF report includes a Dilution row. Company valuations are shown undiluted (dilution is a haircut on your stake, not the company's value).
+- The PDF report leaves the cliff percentage off when a grant has no cliff (shows "0mo" instead of "0mo / 25%"), and includes a Grantee name field (blank when unset).
+- Disclaimer wording: "Their eventual value, if any, depends on factors outside your company's control" is now "…depends on many factors".
+
 ## [0.6.0]
 
 - New Settings option, "Value calculation method": choose how each grant's dollar value is computed — "Preferred PPS − strike price" (the default, unchanged behavior) or "Preferred PPS only", which uses the full preferred price and ignores the strike. Applies across the annual, hypothetical, and totals figures. A "?" help icon next to the label explains the two methods.
