@@ -52,7 +52,7 @@ export function AnnualCompensation({
   });
 
   return (
-    <>
+    <div className="annual-layout">
       <div className="annual-wrap">
         <table className="annual-table">
           <thead>
@@ -108,6 +108,6 @@ export function AnnualCompensation({
         <AnnualChart title="Annual value" points={annualPoints} />
         <AnnualChart title="Cumulative value" points={cumulativePoints} />
       </div>
-    </>
+    </div>
   );
 }

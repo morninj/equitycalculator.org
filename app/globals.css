@@ -664,6 +664,19 @@ thead th.col-current {
   white-space: nowrap;
 }
 
+/* Full-bleed variant: the valuation matrix stretches to the section width
+   instead of hugging its content, so its columns share the whole container.
+   Per-cell min-widths still let it scroll on screens too narrow to fit. */
+.annual-wrap--full {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.annual-wrap--full .annual-table {
+  width: 100%;
+}
+
 /* Headers read left-to-right; the year label and all numbers align right. */
 .annual-table thead th {
   position: static;
@@ -722,6 +735,11 @@ thead th.col-current {
 
 /* A restrained line chart above the annual table. Scales to the panel width via
    the SVG viewBox; stays within the token palette (ink / accent / muted). */
+/* Default: the table sits above the two-up chart row (block flow). */
+.annual-layout {
+  display: block;
+}
+
 /* Two charts side by side; they wrap to stacked on narrow screens. */
 .chart-row {
   display: flex;
@@ -730,7 +748,44 @@ thead th.col-current {
   margin-top: 16px;
 }
 
+/* Wide viewports: lay the annual table and both charts on a single row (a 1×3
+   grid) so the charts stop ballooning to half the page each. The table keeps
+   its natural width; the two charts split the remaining space. */
+@media (min-width: 1180px) {
+  .annual-layout {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  /* The table keeps its natural height and never stretches; the chart boxes
+     grow to match the row's height (the table, when it's the taller of the two)
+     so the three panels bottom-align. */
+  .annual-layout .annual-wrap {
+    flex: 0 0 auto;
+    align-self: flex-start;
+  }
+
+  .annual-layout .chart-row {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  /* Each chart fills the row height; its drawing centers in the extra space so
+     the title stays at the top and the legend at the bottom. */
+  .annual-layout .chart-row .annual-chart {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .annual-layout .chart-row .annual-chart svg {
+    margin-block: auto;
+  }
+}
+
 .annual-chart {
+  position: relative;
   margin: 16px 0 0;
   max-width: 680px;
 }
@@ -768,8 +823,128 @@ thead th.col-current {
 
 .chart-axis-label {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Invisible, enlarged hover targets over each dot (the visible markers are too
+   small to hit reliably). `transparent` still receives pointer events; `none`
+   would not. */
+.chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* Hover readout for a data point, floating above its dot. Positioned inline
+   (left/top in px within the figure); the transform lifts it clear of the dot
+   and centers it horizontally. */
+.chart-tooltip {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, calc(-100% - 8px));
+  padding: 5px 8px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.chart-tooltip-head {
+  display: block;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* Click-anywhere-to-enlarge: the whole chart is a zoom target, with a small
+   expand button surfacing on hover as the discoverable, keyboard-reachable
+   control. */
+.annual-chart--clickable {
+  cursor: zoom-in;
+}
+
+.chart-expand {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: zoom-in;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.annual-chart--clickable:hover .chart-expand,
+.chart-expand:focus-visible {
+  opacity: 1;
+}
+
+.chart-expand:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+/* Enlarged-chart modal (portaled to <body>). */
+.chart-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(28, 28, 26, 0.45);
+}
+
+.chart-modal {
+  position: relative;
+  width: min(1000px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+
+.chart-modal-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  z-index: 2;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chart-modal-close:hover {
+  color: var(--ink);
+}
+
+.annual-chart--modal {
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 /* Each series carries its color via `color`; lines/dots/swatches inherit it

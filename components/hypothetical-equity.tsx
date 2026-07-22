@@ -85,7 +85,7 @@ export function HypotheticalEquity({
   }
 
   return (
-    <div className="annual-wrap">
+    <div className="annual-wrap annual-wrap--full">
       <table className="annual-table">
         <thead>
           <tr>

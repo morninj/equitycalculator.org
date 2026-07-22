@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { formatShares } from "@/lib/format";
 import { todayISO } from "@/lib/grants";
 import type { CombinedSchedule } from "@/lib/schedule";
-import { absoluteMonth, labelForAbsoluteMonthDay } from "@/lib/vesting";
+import {
+  absoluteMonth,
+  dayOfMonth,
+  labelForAbsoluteMonthDay,
+} from "@/lib/vesting";
 
 // Approximate advance width of the 11px monospace axis font, and the minimum
 // gap we insist on between two labels. Used to decide, in pixels, which axis
@@ -14,6 +18,20 @@ const LABEL_PAD = 8;
 
 // Vested fraction as a percent rounded to one decimal (e.g. "54.2%").
 const formatPct1 = (fraction: number) => `${(fraction * 100).toFixed(1)}%`;
+
+// Days in the Gregorian month of an absolute-month index (year*12 + month).
+const daysInMonth = (abs: number) => {
+  const year = Math.floor(abs / 12);
+  const month = ((abs % 12) + 12) % 12; // 0-11
+  return new Date(year, month + 1, 0).getDate();
+};
+
+// Fractional position of a day-of-month within its month column, in [0, 1).
+// Centers the day in its slice (the 1st sits near the left edge, the last day
+// near the right). A missing day (0) falls back to the month center — used by
+// the dayless "all grants" aggregate row.
+const dayFraction = (day: number, abs: number) =>
+  day <= 0 ? 0.5 : (day - 0.5) / daysInMonth(abs);
 
 // The per-row shape the bar rendering needs. Both a grant series and the
 // synthesized "all grants" aggregate conform to it.
@@ -68,26 +86,23 @@ export function VestingGantt({ schedule }: { schedule: CombinedSchedule }) {
   const startLabel = columns[0].label;
   const endLabel = columns[colCount - 1].label;
 
-  const currentAbs = absoluteMonth(todayISO());
+  const todayStr = todayISO();
+  const currentAbs = absoluteMonth(todayStr);
+  const todayDay = dayOfMonth(todayStr);
   const currentIndex =
     currentAbs === null
       ? -1
       : columns.findIndex((c) => c.absMonth === currentAbs);
 
-  // Position of the "today" marker as a percentage of the timeline (centered in
-  // its month column), or null when today falls outside the schedule.
+  // Position of the "today" marker as a percentage of the timeline, placed at
+  // today's actual day within its month column (not the month center), or null
+  // when today falls outside the schedule.
   const todayPct =
-    currentIndex >= 0 ? ((currentIndex + 0.5) / colCount) * 100 : null;
-
-  // "Today" as a fractional column index, used to end each grant's vested fill
-  // exactly at the shared today line so bars right-align there. Clamped to the
-  // schedule ends when today falls before/after the timeline.
-  let todayCol: number | null = null;
-  if (currentAbs !== null) {
-    if (currentAbs > lastAbs) todayCol = colCount;
-    else if (currentAbs < firstAbs) todayCol = 0;
-    else todayCol = currentIndex + 0.5;
-  }
+    currentIndex >= 0
+      ? ((currentIndex + dayFraction(todayDay, currentAbs as number)) /
+          colCount) *
+        100
+      : null;
 
   // A tick at each January boundary that falls inside the timeline, positioned
   // at the left edge of that month. Gridlines are drawn across every bar.
@@ -169,14 +184,6 @@ export function VestingGantt({ schedule }: { schedule: CombinedSchedule }) {
             ? Math.max(...g.cumulativeShares)
             : 0;
 
-          // Shares vested "now": the current column if today is inside the
-          // schedule, else fully vested when today is past the end, else none.
-          let vestedNow = 0;
-          if (currentIndex >= 0) vestedNow = g.cumulativeShares[currentIndex];
-          else if (currentAbs !== null && currentAbs > lastAbs)
-            vestedNow = total;
-          const pct = total > 0 ? vestedNow / total : 0;
-
           // Column indices are inclusive, so a single-month (milestone) grant
           // still gets one column of width.
           const left = placedBar ? (g.startIndex / colCount) * 100 : 0;
@@ -184,36 +191,65 @@ export function VestingGantt({ schedule }: { schedule: CombinedSchedule }) {
             ? ((g.endIndex - g.startIndex + 1) / colCount) * 100
             : 0;
           const name = g.name || g.id;
+          const windowCols = placedBar ? g.endIndex - g.startIndex + 1 : 0;
 
-          // The vested portion of the bar, one tranche per month that actually
-          // vested shares, up to today — positioned by TIME on the grant's
-          // window. Each tranche spans from its vesting date to the next event's
-          // (the last runs to today), so every grant's fill ends at the shared
-          // today line and the bars right-align there.
-          const windowCols = placedBar
-            ? g.endIndex - g.startIndex + 1
-            : 0;
-          // Right edge of the vested fill: today, but never past the bar's end
-          // (a grant fully vested before today fills to its own end).
-          const fillEndCol =
-            todayCol === null
-              ? g.startIndex
-              : Math.min(todayCol, g.endIndex + 1);
+          // Absolute-column position (month index + fractional day) of a vested
+          // tranche, so a tranche sits on its real vesting date rather than the
+          // month boundary.
+          const eventPos = (col: number) =>
+            col + dayFraction(g.vestingDay, columns[col].absMonth);
 
+          // Has a tranche in month `abs` vested as of today? Day-accurate for a
+          // dated grant (a vest later this month than today hasn't happened
+          // yet); month-resolution for the dayless aggregate row.
+          const vestedByToday = (abs: number) =>
+            currentAbs !== null &&
+            (abs < currentAbs ||
+              (abs === currentAbs &&
+                (g.vestingDay <= 0 || g.vestingDay <= todayDay)));
+
+          // One event per month that actually vested shares, up to today.
           const events: { col: number; delta: number; cumulative: number }[] =
             [];
-          if (currentAbs !== null && total > 0) {
+          if (total > 0) {
             for (let i = 0; i < colCount; i++) {
               const delta = g.monthlyShares[i];
-              if (delta > 0 && columns[i].absMonth <= currentAbs) {
+              if (delta > 0 && vestedByToday(columns[i].absMonth)) {
                 events.push({ col: i, delta, cumulative: g.cumulativeShares[i] });
               }
             }
           }
 
-          const tranches = events.map((e, k) => {
-            const rightCol =
-              k + 1 < events.length ? events[k + 1].col : fillEndCol;
+          // Shares vested as of today: the most recent tranche that has vested,
+          // or the full total once today is past the whole schedule, else none.
+          let vestedNow = 0;
+          if (events.length > 0)
+            vestedNow = events[events.length - 1].cumulative;
+          else if (currentAbs !== null && currentAbs > lastAbs)
+            vestedNow = total;
+          const pct = total > 0 ? vestedNow / total : 0;
+
+          // The next column after `col` that vests shares in the full schedule
+          // — including a tranche still in the future/unvested. Used to give the
+          // most recent tranche its full cadence width. -1 when none remains.
+          const nextVestCol = (col: number) => {
+            for (let i = col + 1; i < colCount; i++) {
+              if (g.monthlyShares[i] > 0) return i;
+            }
+            return -1;
+          };
+
+          // The vested portion of the bar, positioned by TIME on the grant's
+          // window. Each tranche block spans from its own vesting date to the
+          // next scheduled vesting date, so the most recent tranche keeps its
+          // full cadence width and extends PAST the today line — the today
+          // marker then falls proportionally inside it (e.g. a July 6 tranche
+          // runs to Aug 6, with "today" on the 22nd about halfway across). A
+          // grant with no further tranches (fully vested) runs to the bar's end.
+          const tranches = events.map((e) => {
+            const leftPos = eventPos(e.col);
+            const nxt = nextVestCol(e.col);
+            const rightPos = nxt >= 0 ? eventPos(nxt) : g.endIndex + 1;
             return {
               label:
                 // Include the vesting day (e.g. "November 15, 2024") when the
@@ -225,11 +261,11 @@ export function VestingGantt({ schedule }: { schedule: CombinedSchedule }) {
               cumulative: e.cumulative,
               leftPct:
                 windowCols > 0
-                  ? ((e.col - g.startIndex) / windowCols) * 100
+                  ? ((leftPos - g.startIndex) / windowCols) * 100
                   : 0,
               widthPct:
                 windowCols > 0
-                  ? (Math.max(0, rightCol - e.col) / windowCols) * 100
+                  ? (Math.max(0, rightPos - leftPos) / windowCols) * 100
                   : 0,
             };
           });
