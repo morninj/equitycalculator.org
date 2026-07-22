@@ -1,8 +1,13 @@
 import { expect, test } from "bun:test";
 import {
+  CUSTOM_DILUTION_KEY,
+  DEFAULT_DILUTION,
+  defaultDilution,
+  dilutionPercents,
   HYPOTHETICAL_MULTIPLIERS,
   hypotheticalEquityValues,
   hypotheticalMatrixByYear,
+  retainedFraction,
 } from "./hypothetical";
 import { buildCombinedSchedule, type CombinedGrantInput } from "./schedule";
 
@@ -108,4 +113,42 @@ test("matrix: no schedule columns yields no years but zeroed totals", () => {
   const m = hypotheticalMatrixByYear(schedule, { g1: 1 }, 5);
   expect(m.years).toEqual([]);
   expect(m.totals).toEqual([0, 0, 0, 0, 0, 0]);
+});
+
+// ---- Dilution ----
+
+test("defaultDilution: current (1x) column is 0, upside columns default to 20", () => {
+  expect(defaultDilution(1)).toBe("0");
+  expect(defaultDilution(2)).toBe(DEFAULT_DILUTION);
+  expect(defaultDilution(50)).toBe("20");
+});
+
+test("retainedFraction: keeps 1 - pct/100", () => {
+  expect(retainedFraction(0)).toBe(1);
+  expect(retainedFraction(20)).toBeCloseTo(0.8);
+  expect(retainedFraction(100)).toBe(0);
+});
+
+test("dilutionPercents: applies per-column defaults when nothing is set", () => {
+  // Last column is the custom scenario; it defaults to 20 like other upside cols.
+  expect(dilutionPercents([1, 1.5, 2, 50], {})).toEqual([0, 20, 20, 20]);
+});
+
+test("dilutionPercents: honors overrides and clamps to [0, 100]", () => {
+  const dil = { "1": "10", "2": "150", [CUSTOM_DILUTION_KEY]: "-5" };
+  // 1x override 10; 2x clamped down to 100; custom clamped up to 0.
+  expect(dilutionPercents([1, 2, 50], dil)).toEqual([10, 100, 0]);
+});
+
+test("dilutionPercents: custom column reads its own key, not its multiplier", () => {
+  // mults[2] is the custom column even though its multiplier value is 5, so the
+  // "5" key must be ignored in favor of CUSTOM_DILUTION_KEY.
+  const dil = { "5": "99", [CUSTOM_DILUTION_KEY]: "30" };
+  expect(dilutionPercents([1, 2, 5], dil)[2]).toBe(30);
+});
+
+test("dilutionPercents: an explicit blank override reads as 0, not the default", () => {
+  // "" is present (not undefined), so ?? keeps it; Number("") || 0 = 0. The
+  // middle column (m=2) is non-custom here, so the "2" key applies to it.
+  expect(dilutionPercents([1, 2, 5], { "2": "" })).toEqual([0, 0, 20]);
 });

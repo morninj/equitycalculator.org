@@ -111,3 +111,43 @@ export function hypotheticalMatrixByYear(
 
   return { multipliers: mults, years, totals };
 }
+
+// ---- Dilution ----
+//
+// Each scenario column carries a dilution percentage — the fraction of your
+// stake given up to future share issuance — applied as a flat haircut on that
+// column's equity value. Shared by the on-page table and the printable report so
+// the two never disagree.
+
+// Every upside column defaults to a 20% haircut unless the user edits it.
+export const DEFAULT_DILUTION = "20";
+
+// The custom (rightmost) column's dilution is keyed separately so it survives
+// changes to that column's editable multiplier.
+export const CUSTOM_DILUTION_KEY = "custom";
+
+// The "Current" (1x) column defaults to 0 — today's value, no future rounds
+// assumed; every other column to DEFAULT_DILUTION.
+export function defaultDilution(multiplier: number): string {
+  return multiplier === 1 ? "0" : DEFAULT_DILUTION;
+}
+
+// Effective dilution percentage per column (clamped to [0, 100]), aligned to
+// `multipliers`. The last column is the custom scenario and reads its value from
+// CUSTOM_DILUTION_KEY rather than its multiplier.
+export function dilutionPercents(
+  multipliers: readonly number[],
+  dilutionByMultiplier: Record<string, string>
+): number[] {
+  const customIndex = multipliers.length - 1;
+  return multipliers.map((m, i) => {
+    const key = i === customIndex ? CUSTOM_DILUTION_KEY : String(m);
+    const raw = dilutionByMultiplier[key] ?? defaultDilution(m);
+    return Math.min(100, Math.max(0, Number(raw) || 0));
+  });
+}
+
+// Fraction of value retained after a dilution percentage (20% -> 0.8).
+export function retainedFraction(pct: number): number {
+  return 1 - pct / 100;
+}
