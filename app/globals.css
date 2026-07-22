@@ -12,6 +12,9 @@
   --line: #d7d7d1;
   --line-strong: #b9b9b2;
   --accent: #2f7d4f;
+  /* A slightly lighter sibling of --accent, used only to alternate adjacent
+     vested tranches in the Gantt bars so each step reads apart subtly. */
+  --accent-2: #3c9163;
   --accent-weak: #e7f1ea;
   /* A restrained blue at the same lightness as --accent, for chart series. */
   --accent-blue: #2f5aa8;
@@ -65,6 +68,64 @@ body {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
+  /* Fixed row height (matches the action buttons like "+ Add grant") so the row
+     is the same height with or without an action, and across every panel. This
+     keeps collapsed headers uniform and the title perfectly stationary on toggle
+     — removing the action on collapse no longer shrinks the row. */
+  min-height: 26px;
+}
+
+/* When a panel is collapsed only its header shows, so drop the space that would
+   otherwise sit between the header and the (now absent) content. */
+.panel-head--collapsed {
+  margin-bottom: 0;
+}
+
+/* A collapsed panel is a single clickable row. Its top padding must match the
+   expanded panel's (14px) so the header doesn't shift vertically when toggled;
+   the bottom padding matches it too, so every collapsed box is the same height
+   with its header evenly boxed. The whole box toggles it open. */
+.panel.panel--collapsed {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  cursor: pointer;
+}
+
+.panel--collapsed:hover .panel-caret,
+.panel--collapsed:hover h2 {
+  color: var(--ink);
+}
+
+/* The clickable heading: caret + title, stripped of the default button chrome so
+   it reads as a plain header. */
+.panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.panel-toggle:hover {
+  border: none;
+  color: inherit;
+}
+
+.panel-toggle:hover .panel-caret,
+.panel-toggle:hover h2 {
+  color: var(--ink);
+}
+
+.panel-caret {
+  display: inline-block;
+  width: 12px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
 }
 
 h2 {
@@ -92,6 +153,15 @@ h2 {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+/* Settings reuses the gridlined field table but has 4 fields, so 4 columns fill
+   one row cleanly. 4 divides evenly by the responsive 2- and 1-column steps
+   below, so no empty cell ever dangles. Placed after the base rule (equal
+   specificity) so it wins on desktop; the narrower `.field-grid` media rules
+   come later in the file and take over below 640px. */
+.settings-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .field-grid p {
@@ -182,12 +252,6 @@ h2 {
   text-align: left;
 }
 
-/* The grants panel carries its own bottom rhythm below (grant cards / totals
-   already add their own top spacing), so trim its bottom padding. */
-.grants-panel {
-  padding-bottom: 8px;
-}
-
 /* Combined ownership across all grants — a summary strip below the grant cards. */
 .grants-total {
   display: flex;
@@ -210,26 +274,6 @@ h2 {
 .grants-total-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-/* Standalone fields (Options) — fixed width, stacked one per line, no stretch. */
-.field-solo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.field-solo p {
-  margin: 0;
-}
-
-.field-solo input {
-  width: 220px;
-}
-
-.field-solo .money-input {
-  width: 220px;
 }
 
 /* Currency input: a "$" prefix inside a bordered box that matches other inputs. */
@@ -326,6 +370,73 @@ select {
 .grant-actions {
   text-align: right;
   margin-bottom: 8px;
+}
+
+/* Grant card header: a caret + editable grant name that toggle the card open or
+   closed, with Remove kept on the right. */
+.grant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+/* Drag handle + toggle stay grouped on the left; Remove sits on the right. */
+.grant-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.grant-drag {
+  cursor: grab;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  user-select: none;
+  padding: 0 2px;
+}
+
+.grant-drag:active {
+  cursor: grabbing;
+}
+
+/* The card being dragged dims; the card under the cursor shows a drop outline. */
+.grant--dragging {
+  opacity: 0.5;
+}
+
+.grant--drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+}
+
+.grant-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.grant-toggle:hover {
+  border: none;
+  color: inherit;
+}
+
+.grant-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.grant-toggle:hover .panel-caret,
+.grant-toggle:hover .grant-title {
+  color: var(--ink);
 }
 
 /* ---- Buttons ---- */
@@ -444,6 +555,15 @@ td {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 5px 10px;
+  transition: box-shadow 0.08s ease;
+}
+
+/* Subtle yellow tint on cell hover, layered over whatever background the cell
+   already has (same inset-shadow trick as the current-month column) so it reads
+   consistently on white cells, section bands, and the sticky label column. */
+th:hover,
+td:hover {
+  box-shadow: inset 0 0 0 999px rgba(245, 208, 70, 0.32);
 }
 
 thead th {
@@ -513,6 +633,7 @@ thead th.col-current {
   background: none;
   padding: 0;
   font: inherit;
+  font-size: 11px;
   color: var(--accent);
   cursor: pointer;
 }
@@ -720,6 +841,175 @@ thead th.col-current {
   border-top-style: dashed;
 }
 
+/* ---- Vesting Gantt ---- */
+
+/* One horizontal bar per grant, below the vesting table and on the same month
+   axis. The bar is the grant's vesting window; the accent fill is what's vested
+   as of today. Stays within the token palette (accent / line / muted). */
+.vesting-gantt {
+  margin: 20px 0 0;
+}
+
+.gantt-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A fixed label column, an elastic track, and a fixed percentage column so bars
+   and the axis below line up on the same left/right edges. */
+.gantt-row,
+.gantt-axis {
+  display: grid;
+  grid-template-columns: 88px 1fr 200px;
+  align-items: center;
+  gap: 8px;
+}
+
+.gantt-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-track {
+  position: relative;
+  height: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* Inner layer that clips the bar/gridlines to the rounded track. The track
+   itself stays unclipped so the hover tooltip can escape above it. */
+.gantt-track-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--panel);
+}
+
+/* The grant's vesting window: a faint track (unvested) with one green segment
+   per vested tranche laid over it at the tranche's position in time. */
+.gantt-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  background: var(--accent-weak);
+}
+
+/* One vested tranche, positioned by time within the bar (left/width set inline).
+   Adjacent tranches alternate between two close greens so each vesting step
+   reads apart without adding visual noise. */
+.gantt-tranche {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.gantt-tranche--a {
+  background: var(--accent);
+}
+
+.gantt-tranche--b {
+  background: var(--accent-2);
+}
+
+/* Faint year-boundary gridlines, drawn over the bars and aligned across every
+   row so the axis year labels below line up with the bar timeline. */
+.gantt-year-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--line-strong);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Dashed "today" line, drawn over the bars and aligned across every row. */
+.gantt-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--line-strong);
+  pointer-events: none;
+}
+
+.gantt-nodate {
+  display: block;
+  padding-left: 6px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* Hover tooltip: escapes the track (which no longer clips it) and floats just
+   above the hovered tranche, following the cursor's x. */
+.gantt-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 5px 8px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--radius);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-line;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* Right-hand readout: vested percent with the absolute share count, one line —
+   e.g. "54.2% (43,626 of 80,541)". */
+.gantt-pct {
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.gantt-axis {
+  margin-top: 6px;
+}
+
+.gantt-axis-track {
+  position: relative;
+  height: 14px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gantt-axis-start {
+  position: absolute;
+  left: 0;
+}
+
+.gantt-axis-end {
+  position: absolute;
+  right: 0;
+}
+
+.gantt-axis-year {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.gantt-axis-today {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--accent);
+}
+
 /* Hypothetical matrix: the valuation context row under the multiplier headers
    reads as muted context. */
 .annual-table .valuation-row th[scope="row"],
@@ -870,13 +1160,6 @@ thead th.col-current {
      count leaves a gap in the two-column grid (its two items get more room). */
   .field-total {
     grid-column: 1 / -1;
-  }
-
-  /* Solo settings fields stretch to the panel width rather than a fixed 220px. */
-  .field-solo,
-  .field-solo input,
-  .field-solo .money-input {
-    width: 100%;
   }
 
   /* The annual table can be wider than the viewport — let it scroll in place

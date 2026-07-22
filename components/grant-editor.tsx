@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { groupDigits, stripDigits } from "@/lib/format";
 import { type CadenceUnit, type Grant, type GrantType } from "@/lib/grants";
 
@@ -12,6 +12,14 @@ type Props = {
   onChange: (field: keyof Grant, value: string) => void;
   onRemove: () => void;
   canRemove: boolean;
+  // Drag-to-reorder (only wired up when there's more than one grant).
+  canReorder: boolean;
+  isDragging: boolean;
+  isDragOver: boolean;
+  onDragStart: () => void;
+  onDragOverCard: () => void;
+  onDropCard: () => void;
+  onDragEnd: () => void;
 };
 
 export function GrantEditor({
@@ -22,7 +30,17 @@ export function GrantEditor({
   onChange,
   onRemove,
   canRemove,
+  canReorder,
+  isDragging,
+  isDragOver,
+  onDragStart,
+  onDragOverCard,
+  onDropCard,
+  onDragEnd,
 }: Props) {
+  // The card element, used as the drag image so the whole card (not just the
+  // small handle) follows the cursor.
+  const sectionRef = useRef<HTMLElement>(null);
   // Unique field id per grant so labels and inputs don't collide across grants.
   const fid = (field: string) => `${field}-${index}`;
 
@@ -44,6 +62,10 @@ export function GrantEditor({
   // cleanly; on blur we drop the draft and re-derive from the canonical shares.
   const [valueDraft, setValueDraft] = useState<string | null>(null);
   const [percentDraft, setPercentDraft] = useState<string | null>(null);
+
+  // Whether this grant's fields are hidden. Local to the card so each grant
+  // collapses independently; the header (caret + name + Remove) stays visible.
+  const [collapsed, setCollapsed] = useState(false);
 
   // Can't invert a non-positive per-share gain or a zero fully diluted count.
   const valueEditable = perShareValue > 0;
@@ -106,15 +128,77 @@ export function GrantEditor({
   const cliffDisabled = Number(grant.vestingCliffMonths) <= 0;
 
   return (
-    <section className="grant card">
-      {canRemove && (
-        <div className="grant-actions">
+    <section
+      ref={sectionRef}
+      className={`grant card${isDragging ? " grant--dragging" : ""}${
+        isDragOver ? " grant--drag-over" : ""
+      }`}
+      onDragOver={
+        canReorder
+          ? (e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              onDragOverCard();
+            }
+          : undefined
+      }
+      onDrop={
+        canReorder
+          ? (e) => {
+              e.preventDefault();
+              onDropCard();
+            }
+          : undefined
+      }
+      onDragEnd={canReorder ? onDragEnd : undefined}
+    >
+      {/* A lone grant needs no header — nothing to reorder, remove, or collapse
+         against, so its fields show directly. */}
+      {canReorder && (
+      <div className="grant-head">
+        <div className="grant-head-left">
+          {canReorder && (
+            <span
+              className="grant-drag"
+              draggable
+              role="button"
+              aria-label="Drag to reorder grant"
+              title="Drag to reorder"
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(index));
+                if (sectionRef.current) {
+                  e.dataTransfer.setDragImage(sectionRef.current, 0, 0);
+                }
+                onDragStart();
+              }}
+            >
+              ⠿
+            </span>
+          )}
+          <button
+            type="button"
+            className="grant-toggle"
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            <span className="panel-caret" aria-hidden="true">
+              {collapsed ? "▸" : "▾"}
+            </span>
+            <span className="grant-title">
+              {grant.name || `Grant ${index + 1}`}
+            </span>
+          </button>
+        </div>
+        {canRemove && (
           <button type="button" className="btn-remove" onClick={onRemove}>
             Remove
           </button>
-        </div>
+        )}
+      </div>
       )}
 
+      {(!canReorder || !collapsed) && (
       <div className="field-grid">
         <p>
           <label htmlFor={fid("name")}>Grant name</label>
@@ -305,6 +389,7 @@ export function GrantEditor({
           </span>
         </p>
       </div>
+      )}
     </section>
   );
 }

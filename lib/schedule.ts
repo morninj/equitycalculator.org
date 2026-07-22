@@ -4,6 +4,7 @@
 
 import {
   absoluteMonth,
+  dayOfMonth,
   labelForAbsoluteMonth,
   vestedSharesAtMonth,
   vestedSharesRawAtMonth,
@@ -39,10 +40,18 @@ export type Series = {
 
 // Per-grant series also carries unrounded ("raw") monthly vested shares, which
 // downstream what-if math needs to re-price each grant against its own strike.
+// startIndex/endIndex place the grant's vesting window on the shared column axis
+// (inclusive; -1 when the grant has no valid date). The Gantt view uses them to
+// position one bar per grant.
 export type GrantSeries = Series & {
   id: string;
   name: string;
   monthlyRawShares: number[];
+  startIndex: number;
+  endIndex: number;
+  // Day of month (1-31) each tranche vests on — the schedule is otherwise
+  // month-resolution, so this carries the day for display. 0 if no valid date.
+  vestingDay: number;
 };
 
 export type CombinedColumn = { absMonth: number; label: string };
@@ -160,6 +169,9 @@ export function buildCombinedSchedule(
         id: g.id,
         name: g.name,
         monthlyRawShares: [],
+        startIndex: -1,
+        endIndex: -1,
+        vestingDay: 0,
         ...emptySeries(),
       })),
       totals: emptySeries(),
@@ -216,6 +228,13 @@ export function buildCombinedSchedule(
       totals.monthlyValue[i] += monthlyVal;
     });
 
+    // Place the grant's vesting window on the shared column axis. span.start is
+    // always >= minAbs; span.end can run past the (clamped) last column.
+    const startIndex = span ? span.start - minAbs : -1;
+    const endIndex = span
+      ? Math.min(span.end - minAbs, columns.length - 1)
+      : -1;
+
     return {
       id: g.id,
       name: g.name,
@@ -224,6 +243,11 @@ export function buildCombinedSchedule(
       cumulativeShares,
       cumulativeValue,
       monthlyRawShares,
+      startIndex,
+      endIndex,
+      vestingDay: dayOfMonth(
+        g.grantType === "milestone" ? g.vestingDate : g.startDate
+      ),
     };
   });
 
