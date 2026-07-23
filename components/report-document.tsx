@@ -6,7 +6,12 @@
 
 import { DisclaimerText } from "@/components/disclaimer-text";
 import { DEFAULT_CASH } from "@/components/annual-compensation";
-import { formatCadence, type Grant, type Options } from "@/lib/grants";
+import {
+  formatCadence,
+  formatDuration,
+  type Grant,
+  type Options,
+} from "@/lib/grants";
 import type { AnnualEquity } from "@/lib/schedule";
 import {
   dilutionPercents,
@@ -144,7 +149,7 @@ export function ReportDocument({
                       <td>{formatPercent(totalGrantFdFraction)}</td>
                     </tr>
                     <tr>
-                      <th scope="row">Total value (current)</th>
+                      <th scope="row">Total grant value (current)</th>
                       <td>{formatValue(totalGrantCurrentValue)}</td>
                       <th scope="row">Company post-money valuation</th>
                       <td>{formatValue(companyValuation)}</td>
@@ -196,7 +201,9 @@ export function ReportDocument({
                               ? "None"
                               : `${g.vestingCliffPercent}% at ${g.vestingCliffMonths}mo`}
                           </td>
-                          <td className="col-text">{g.vestingDurationYears}y</td>
+                          <td className="col-text">
+                            {formatDuration(g.vestingDurationYears)}
+                          </td>
                           <td className="col-text">
                             {formatCadence(
                               g.vestingCadenceValue,
