@@ -1495,7 +1495,67 @@ thead th.col-current {
   font-family: var(--mono);
 }
 
+/* The report is wrapped in this table purely so its <thead> (the confidentiality
+   banner) repeats at the top of every printed page. No visible frame of its own;
+   the inner sections keep their existing styling. The `.report table.report-page`
+   selector (specificity 0,2,1) is deliberate: it has to outrank `.report table`
+   (0,1,1), which otherwise wins and paints a #bbb frame around the whole page. */
+.report table.report-page {
+  width: 100%;
+  border-collapse: collapse;
+  /* This wrapper is structural only, so drop the frame `.report table` adds. */
+  border: 0;
+  /* Pin the single column to the page width so long content wraps instead of
+     stretching the table (auto layout sizes columns to content). */
+  table-layout: fixed;
+  /* Undo the global `table { white-space: nowrap }`, which would otherwise flow
+     down to prose in the wrapper cell (e.g. the disclaimer). Inner data tables
+     re-match that rule and keep nowrap for their numeric cells. */
+  white-space: normal;
+}
+
+.report-page > thead > tr > td,
+.report-page > tbody > tr > td {
+  border: 0;
+  padding: 0;
+  /* Undo the right-align/nowrap the .report th/td rules would otherwise impose
+     on this structural wrapper cell; the inner tables set their own alignment. */
+  text-align: left;
+}
+
+/* Space between the repeating banner and the content below it on every page. */
+.report-page > thead > tr > td {
+  padding-bottom: 12px;
+}
+
+/* Confidentiality banner. Plain black-on-white to match the report (DESIGN.md
+   forbids extra color); the bordered, uppercase label makes it read as a stamp.
+   Repeated on every page via the wrapping table's thead. */
+.report-confidential {
+  border: 1px solid #000;
+  /* Slightly more top than bottom padding to optically center the text: the mono
+     font's metrics leave extra space below the glyphs, so equal padding reads high. */
+  padding: 6px 8px 4px;
+  font-size: 8.5px;
+  line-height: 1.3;
+  text-align: center;
+  color: #000;
+  background: #fff;
+}
+
+.report-confidential strong {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.report-confidential-note {
+  color: #333;
+}
+
 .report-header {
+  /* Breathing room above the title, below the repeating confidentiality banner.
+     Applies on page 1 only (the header sits at the top of the report body). */
+  margin-top: 12px;
   margin-bottom: 6px;
 }
 
@@ -1508,6 +1568,12 @@ thead th.col-current {
   margin: 2px 0 0;
   font-size: 10px;
   color: #444;
+}
+
+/* Make the site name a link without any visual change (no color/underline). */
+.report-sub-link {
+  color: inherit;
+  text-decoration: none;
 }
 
 .report-block {
@@ -1535,12 +1601,60 @@ thead th.col-current {
   border: 1px solid #bbb;
 }
 
+/* Data and summary tables use SEPARATE borders (not collapse) so every grid
+   line is drawn by exactly one edge: cells supply top + left, the table supplies
+   right + bottom. border-collapse's resolution rasterized verticals solid and
+   horizontals faint at print zoom (inconsistent weight); single-sourced separate
+   borders render uniformly. The wrapper table (.report-page) keeps collapse. */
+.report table.report-table,
+.report table.report-summary {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 0;
+  border-right: 1px solid #bbb;
+  border-bottom: 1px solid #bbb;
+}
+
 .report th,
 .report td {
   border: 1px solid #bbb;
   padding: 3px 5px;
   text-align: right;
   vertical-align: top;
+}
+
+/* Vertically center single-line content in the data and summary tables. The
+   explicit tight line-height matters: cells otherwise inherit the body's loose
+   1.55, so 9px text floats in a ~14px line box and print sub-pixel rounding
+   drops it inconsistently row to row (and bold text reads high). Scoped to the
+   real tables so the structural wrapper cell and the disclaimer prose keep their
+   own spacing. Comes after the rule above to win the vertical-align tie. */
+.report-table th,
+.report-table td,
+.report-summary th,
+.report-summary td {
+  vertical-align: middle;
+  line-height: 1.1;
+  /* Bias 1px of the vertical padding from bottom to top. Digits and caps sit
+     high in the em box (the descender space below them is empty), so equal
+     padding reads top-heavy; 4/2 optically centers them. Total stays 6px, so
+     row height is unchanged. */
+  padding: 4px 5px 2px;
+  /* Single-source borders for the separate-border tables above: each cell draws
+     only its top and left edge, so every interior grid line comes from one cell
+     (no collapse doubling) and rasterizes at a uniform weight. */
+  border: 0;
+  border-top: 1px solid #bbb;
+  border-left: 1px solid #bbb;
+}
+
+/* The on-screen tables' global `thead th:first-child` rule (specificity 0,1,2)
+   outranks the cell rule above and re-adds a border-right to the report's first
+   header cell, doubling it against the next cell's border-left. Reset it with a
+   higher-specificity selector; the separate-border cells supply every edge. */
+.report-table thead th:first-child,
+.report-summary thead th:first-child {
+  border-right: 0;
 }
 
 /* Numeric columns right-align (default above); text columns read left. */
@@ -1578,6 +1692,13 @@ thead th.col-current {
   white-space: nowrap;
 }
 
+/* Subtle note under the summary table explaining the valuation method. */
+.report-summary-note {
+  margin: 5px 0 0;
+  font-size: 8px;
+  color: #888;
+}
+
 .report-disclaimer {
   margin-top: 18px;
   font-size: 8.5px;
@@ -1589,13 +1710,23 @@ thead th.col-current {
 }
 
 @media print {
-  /* US Letter with comfortable margins; everything below is sized to fit. */
+  /* US Letter with comfortable margins; everything below is sized to fit. The
+     bottom-center margin box prints a subtle "x of y" page number; counter(page)
+     and counter(pages) are resolved by the print engine per page. */
   @page {
     size: letter;
     margin: 0.5in;
+
+    @bottom-center {
+      content: counter(page) " of " counter(pages);
+      font-family: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", monospace;
+      font-size: 8px;
+      color: #888;
+    }
   }
 
-  /* Repeat table headers at the top of each printed page. */
+  /* Repeat table headers at the top of each printed page. This also drives the
+     confidentiality banner, which sits in the wrapping table's thead. */
   .report thead {
     display: table-header-group;
   }
