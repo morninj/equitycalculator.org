@@ -7,7 +7,8 @@ make-pdf/dist/
 # diagram-render ships its built bundle (offline-at-install premise, eng-review D2)
 !lib/diagram-render/dist/
 !lib/diagram-render/dist/**
-bin/gstack-global-discover*
+bin/gstack-global-discover
+!bin/gstack-global-discover.ts
 .gstack/
 .claude/skills/
 .claude/gstack-rendered/
