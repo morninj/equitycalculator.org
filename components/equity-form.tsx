@@ -37,6 +37,11 @@ import {
   retainedFraction,
 } from "@/lib/hypothetical";
 import { buildExportSheets } from "@/lib/export";
+import {
+  clearSavedSettings,
+  loadSavedSettings,
+  writeSavedSettings,
+} from "@/lib/saved-settings";
 import { sheetsToXlsx } from "@/lib/xlsx";
 import { ReportDocument } from "@/components/report-document";
 
@@ -155,10 +160,25 @@ export function EquityForm() {
     setOverIndex(null);
   }
 
+  // Set once the user changes anything on the page. Both the URL mirror and the
+  // localStorage autosave hold off until it flips, so a plain page load never
+  // writes anywhere.
+  const userEdited = useRef(false);
+
+  // Opt-in persistence of the company settings to localStorage (off unless the
+  // user ticks the box in Tools). A stored record is itself the opt-in signal,
+  // so a first-time visitor gets the default: nothing saved, box unticked.
+  const [saveSettings, setSaveSettings] = useState(false);
+
   // On mount, hydrate from the URL if present; otherwise fall back to defaults
-  // with today's dates. Runs after mount to avoid a server/client hydration
-  // mismatch (SSR has no URL / no "today").
+  // with today's dates, layering in any saved settings. Runs after mount to
+  // avoid a server/client hydration mismatch (SSR has no URL / no "today" /
+  // no localStorage).
   useEffect(() => {
+    const saved = loadSavedSettings();
+    if (saved) setSaveSettings(true);
+    // A shared URL encodes the sender's settings deliberately, so it wins over
+    // whatever this browser has saved.
     const fromUrl = decodeState(window.location.search);
     if (fromUrl) {
       setState(fromUrl);
@@ -167,6 +187,7 @@ export function EquityForm() {
     const today = todayISO();
     setState((s) => ({
       ...s,
+      options: saved ? { ...s.options, ...saved } : s.options,
       grants: s.grants.map((g) => ({
         ...g,
         vestingStartDate: g.vestingStartDate || today,
@@ -175,10 +196,43 @@ export function EquityForm() {
     }));
   }, []);
 
+  // Autosave: while the option is on, write the persisted fields on every edit.
+  // Gated on `userEdited` for the same reason the URL mirror is — otherwise
+  // merely opening someone else's shared link would overwrite the settings this
+  // browser has saved.
+  const {
+    preferredPricePerShare: savedPps,
+    fullyDilutedShares: savedFds,
+    valueMethod: savedValueMethod,
+  } = state.options;
+  useEffect(() => {
+    if (!saveSettings || !userEdited.current) return;
+    writeSavedSettings({
+      preferredPricePerShare: savedPps,
+      fullyDilutedShares: savedFds,
+      valueMethod: savedValueMethod,
+    });
+  }, [saveSettings, savedPps, savedFds, savedValueMethod]);
+
+  // Ticking the box saves what's on screen right away (the autosave effect only
+  // covers later edits); unticking erases what's stored, since leaving the
+  // record behind would silently resurrect it on the next visit.
+  function toggleSaveSettings(enabled: boolean) {
+    setSaveSettings(enabled);
+    if (enabled) {
+      writeSavedSettings({
+        preferredPricePerShare: savedPps,
+        fullyDilutedShares: savedFds,
+        valueMethod: savedValueMethod,
+      });
+    } else {
+      clearSavedSettings();
+    }
+  }
+
   // Mirror the full state into the URL, but only once the user has actually
   // changed something. This keeps a clean, param-free URL on first load (and
   // preserves an incoming shared URL untouched until it's edited).
-  const userEdited = useRef(false);
   useEffect(() => {
     if (!userEdited.current) return;
     const params = new URLSearchParams();
@@ -631,7 +685,7 @@ export function EquityForm() {
         onClick={collapsed.hypothetical ? () => toggle("hypothetical") : undefined}
       >
         <PanelHeader
-          title="Equity value at future company valuations"
+          title="Potential equity value at future company valuations"
           collapsed={!!collapsed.hypothetical}
           onToggle={() => toggle("hypothetical")}
         />
@@ -668,17 +722,33 @@ export function EquityForm() {
           onToggle={() => toggle("tools")}
         />
         {!collapsed.tools && (
-          <div className="tools-list">
-            <button type="button" className="btn-add" onClick={exportJson}>
-              Export all data as JSON
-            </button>
-            <button type="button" className="btn-add" onClick={exportExcel}>
-              Export all data as Excel
-            </button>
-            <button type="button" className="btn-add" onClick={exportPdf}>
-              Export report as PDF
-            </button>
-          </div>
+          <>
+            <div className="tools-list">
+              <button type="button" className="btn-add" onClick={exportJson}>
+                Export all data as JSON
+              </button>
+              <button type="button" className="btn-add" onClick={exportExcel}>
+                Export all data as Excel
+              </button>
+              <button type="button" className="btn-add" onClick={exportPdf}>
+                Export report as PDF
+              </button>
+            </div>
+            <div className="tools-option">
+              <label className="checkbox-field">
+                <input
+                  type="checkbox"
+                  checked={saveSettings}
+                  onChange={(e) => toggleSaveSettings(e.target.checked)}
+                />
+                <span>Remember settings in this browser</span>
+              </label>
+              <FieldHelp
+                label="About remembering settings"
+                text="Saves the preferred price per share, fully diluted share count, company post-money valuation, and value calculation method to this browser's local storage, and restores them next visit. Changes are saved as you make them. Nothing leaves your device; unticking the box erases what's stored."
+              />
+            </div>
+          </>
         )}
       </section>
 

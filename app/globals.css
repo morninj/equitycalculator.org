@@ -826,6 +826,40 @@ thead th.col-current {
   gap: 8px;
 }
 
+/* Preference toggles below the action buttons. */
+.tools-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.checkbox-field input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checkbox-field input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Ticked: the label promotes to full ink so the active state reads at a glance. */
+.checkbox-field:has(input:checked) {
+  color: var(--ink);
+}
+
 /* Disclaimer section: muted fine print echoing the load-time modal. */
 .disclaimer-text {
   color: var(--muted);
@@ -1529,27 +1563,21 @@ thead th.col-current {
 }
 
 /* Confidentiality banner. Plain black-on-white to match the report (DESIGN.md
-   forbids extra color); the bordered, uppercase label makes it read as a stamp.
-   Repeated on every page via the wrapping table's thead. */
+   forbids extra color); the box makes it read as a stamp. Repeated on every
+   page via the wrapping table's thead. */
 .report-confidential {
   border: 1px solid #000;
   /* Slightly more top than bottom padding to optically center the text: the mono
      font's metrics leave extra space below the glyphs, so equal padding reads high. */
   padding: 6px 8px 4px;
-  font-size: 8.5px;
+  /* Sized so the sentence fits on one line across a 7.5in Letter content width;
+     `nowrap` keeps it there rather than orphaning a word onto line two. */
+  font-size: 8px;
   line-height: 1.3;
   text-align: center;
+  white-space: nowrap;
   color: #000;
   background: #fff;
-}
-
-.report-confidential strong {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-
-.report-confidential-note {
-  color: #333;
 }
 
 .report-header {
@@ -1690,6 +1718,12 @@ thead th.col-current {
   font-weight: normal;
   color: #444;
   white-space: nowrap;
+}
+
+/* Stand-in for a field the user left empty, so the row reads as intentionally
+   blank rather than as a printing glitch. Lighter than the real values. */
+.report-placeholder {
+  color: #999;
 }
 
 /* Subtle note under the summary table explaining the valuation method. */

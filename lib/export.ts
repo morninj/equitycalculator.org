@@ -3,7 +3,12 @@
 // Vesting schedule), each as its own sheet. Pure/DOM-free so it stays testable;
 // the caller wraps the output in a Blob and triggers the download.
 
-import type { Grant, Options, ValueMethod } from "./grants";
+import {
+  formatCadence,
+  type Grant,
+  type Options,
+  type ValueMethod,
+} from "./grants";
 import type { AnnualEquity, CombinedSchedule, Series } from "./schedule";
 import {
   dilutionPercents,
@@ -137,7 +142,7 @@ export function buildExportSheets(input: ExportInput): Sheet[] {
               num(g.vestingCliffMonths),
               num(g.vestingCliffPercent),
               num(g.vestingDurationYears),
-              `${g.vestingCadenceValue} ${g.vestingCadenceUnit}`,
+              formatCadence(g.vestingCadenceValue, g.vestingCadenceUnit),
               "",
             ]
       ),
