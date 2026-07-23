@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.1]
+
+- Report: the grants table's Duration column spells out the unit — **"4 years"** instead of "4y" (and "1 year" for a single year). The column header is wider than the value, so nothing reflows.
+- Report: the Summary row **"Total value (current)"** is now **"Total grant value (current)"**, matching the "Total grant shares" row above it and making clear the figure covers your grants, not the company.
+
 ## [0.9.0]
 
 - New Tools option, **"Remember settings in this browser"** (off by default). Tick it and your preferred price per share, fully diluted share count, company post-money valuation, and value calculation method are saved to this browser's local storage and restored on your next visit. Later edits save as you make them; unticking the box erases what's stored. Nothing leaves your device, and opening someone else's shared link never overwrites what you saved.

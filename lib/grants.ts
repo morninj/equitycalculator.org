@@ -23,6 +23,13 @@ export function formatCadence(value: string, unit: CadenceUnit): string {
   return `Every ${n} ${unit}`;
 }
 
+// Plain-language label for a vesting duration ("4 years", "1 year").
+export function formatDuration(value: string): string {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return "—";
+  return `${n} ${n === 1 ? "year" : "years"}`;
+}
+
 export type GrantType = "time-based" | "milestone";
 
 export type Grant = {
