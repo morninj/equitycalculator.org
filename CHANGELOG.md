@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0]
+
+- New Tools option, **"Remember settings in this browser"** (off by default). Tick it and your preferred price per share, fully diluted share count, company post-money valuation, and value calculation method are saved to this browser's local storage and restored on your next visit. Later edits save as you make them; unticking the box erases what's stored. Nothing leaves your device, and opening someone else's shared link never overwrites what you saved.
+- The future-valuation section is now titled **"Potential equity value at future company valuations"**, on the page and in the PDF report.
+- Report: the confidentiality banner reads "This report contains highly sensitive and confidential information. Do not share it without permission from the company." on a single line.
+- Report: a blank grantee name now prints a light gray **"Not provided"** instead of an empty cell.
+- Report: the grants table's "Cadence" column is now **"Vesting"** and reads in plain language — "Monthly", "Quarterly", "Yearly", or "Every 3 months". The Excel export uses the same wording (it previously read "1 months").
+
 ## [0.8.0]
 
 - The PDF report now carries a **"Highly confidential"** banner at the top of every page, with a short notice: "This report contains sensitive and confidential information. Do not share it without permission."

@@ -6,7 +6,7 @@
 
 import { DisclaimerText } from "@/components/disclaimer-text";
 import { DEFAULT_CASH } from "@/components/annual-compensation";
-import type { Grant, Options } from "@/lib/grants";
+import { formatCadence, type Grant, type Options } from "@/lib/grants";
 import type { AnnualEquity } from "@/lib/schedule";
 import {
   dilutionPercents,
@@ -93,12 +93,9 @@ export function ReportDocument({
           <tr>
             <td>
               <div className="report-confidential">
-                <strong>Highly confidential</strong>
-                <span className="report-confidential-note">
-                  {" "}
-                  — This report contains sensitive and confidential information.
-                  Do not share it without permission.
-                </span>
+                This report contains highly sensitive and confidential
+                information. Do not share it without permission from the
+                company.
               </div>
             </td>
           </tr>
@@ -123,7 +120,13 @@ export function ReportDocument({
                   <tbody>
                     <tr>
                       <th scope="row">Grantee name</th>
-                      <td colSpan={3}>{options.name}</td>
+                      <td colSpan={3}>
+                        {options.name.trim() || (
+                          <span className="report-placeholder">
+                            Not provided
+                          </span>
+                        )}
+                      </td>
                     </tr>
                     <tr>
                       <th scope="row">Preferred price per share</th>
@@ -165,7 +168,7 @@ export function ReportDocument({
                       <th scope="col" className="col-text">Vesting start</th>
                       <th scope="col" className="col-text">Cliff</th>
                       <th scope="col" className="col-text">Duration</th>
-                      <th scope="col" className="col-text">Cadence</th>
+                      <th scope="col" className="col-text">Vesting</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -195,10 +198,10 @@ export function ReportDocument({
                           </td>
                           <td className="col-text">{g.vestingDurationYears}y</td>
                           <td className="col-text">
-                            {g.vestingCadenceValue}{" "}
-                            {Number(g.vestingCadenceValue) === 1
-                              ? g.vestingCadenceUnit.replace(/s$/, "")
-                              : g.vestingCadenceUnit}
+                            {formatCadence(
+                              g.vestingCadenceValue,
+                              g.vestingCadenceUnit
+                            )}
                           </td>
                         </tr>
                       )
@@ -249,7 +252,7 @@ export function ReportDocument({
 
               {hypothetical.years.length > 0 && (
                 <section className="report-block">
-                  <h2>Equity value at future company valuations</h2>
+                  <h2>Potential equity value at future company valuations</h2>
                   <table className="report-table">
                     <thead>
                       <tr>

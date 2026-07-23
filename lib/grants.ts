@@ -8,6 +8,21 @@ export const CADENCE_UNIT_MONTHS: Record<CadenceUnit, number> = {
   years: 12,
 };
 
+// Plain-language label for a vesting cadence. A cadence of one unit reads as an
+// adverb ("Monthly"); anything else spells out the interval ("Every 3 months").
+const CADENCE_ADVERB: Record<CadenceUnit, string> = {
+  months: "Monthly",
+  quarters: "Quarterly",
+  years: "Yearly",
+};
+
+export function formatCadence(value: string, unit: CadenceUnit): string {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return "—";
+  if (n === 1) return CADENCE_ADVERB[unit];
+  return `Every ${n} ${unit}`;
+}
+
 export type GrantType = "time-based" | "milestone";
 
 export type Grant = {
