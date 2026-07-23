@@ -7,7 +7,8 @@ export function DisclaimerText() {
         These figures are illustrative only. They show a hypothetical value for
         the equity portion of your compensation. They are not a guarantee of
         value, a promise of liquidity, or a representation that you will realize
-        any particular return.
+        any particular return. They rely on user-inputted data, which may be
+        inaccurate.
       </p>
       <p>
         Stock options are speculative. Their eventual value, if any, depends on
