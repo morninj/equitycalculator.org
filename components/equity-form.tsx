@@ -703,7 +703,7 @@ export function EquityForm() {
               <label htmlFor="valueMethod">Value calculation method</label>
               <FieldHelp
                 label="About the value calculation method"
-                text="The typical way to calculate the dollar value of a share is to subtract the strike price from the preferred price. Alternatively, you can just use the preferred price, but this doesn't account for the cost of exercise the option."
+                text="The typical way to calculate the dollar value of a share is to subtract the strike price from the preferred price. Alternatively, you can just use the preferred price, but this doesn't account for the cost of exercising the option."
               />
             </span>
             <select

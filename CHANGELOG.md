@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.1]
+
+- The help text under **"Value calculation method"** now reads "the cost of exercising the option" instead of "the cost of exercise the option".
+
 ## [0.10.0]
 
 - New Tools action, **"Import data"**. It opens a dialog with a prompt you copy into ChatGPT, Claude, or any other assistant along with your equity export — a Carta stakeholder ownership report (Stakeholder detail page > Download > Export stakeholder ownership report), a Pulley or Shareworks export, or a grant notice PDF. Paste the JSON it gives you back into the dialog, or load a `.json` file exported from here, and the whole calculator fills in. Pasting the assistant's entire reply works; the JSON is picked out of the code fence.
