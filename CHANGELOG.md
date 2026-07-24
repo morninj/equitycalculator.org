@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.2]
+
+- The intro panel reorders and rewrites its last line. It now reads "This tool helps you model stock option grants. You can **import** grant data from platforms like Carta. All data stays in your browser; nothing is transmitted. It's **open source**." — with "open source" linking to the project's GitHub repository.
+
 ## [0.10.1]
 
 - The help text under **"Value calculation method"** now reads "the cost of exercising the option" instead of "the cost of exercise the option".

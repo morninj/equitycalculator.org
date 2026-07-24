@@ -513,8 +513,7 @@ export function EquityForm() {
     <div className="grant-form">
       <section className="panel panel--intro">
         <p className="app-intro">
-          This tool helps you model stock option grants. All data stays in your
-          browser; nothing is transmitted. You can{" "}
+          This tool helps you model stock option grants. You can{" "}
           <button
             type="button"
             className="link-btn"
@@ -522,7 +521,17 @@ export function EquityForm() {
           >
             import
           </button>{" "}
-          grant data from platforms like Carta.
+          grant data from platforms like Carta. All data stays in your browser;
+          nothing is transmitted. It&rsquo;s{" "}
+          <a
+            className="link-btn"
+            href="https://github.com/morninj/equitycalculator.org"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            open source
+          </a>
+          .
         </p>
       </section>
 
