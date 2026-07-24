@@ -62,7 +62,7 @@ export type ExportInput = {
 };
 
 const VALUE_METHOD_LABEL: Record<ValueMethod, string> = {
-  "net-strike": "Preferred PPS − strike price",
+  "net-strike": "Preferred PPS minus strike price",
   "preferred-only": "Preferred PPS only",
 };
 

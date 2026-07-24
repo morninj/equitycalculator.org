@@ -160,6 +160,81 @@ export function annualEquityByYear(schedule: CombinedSchedule): AnnualEquity[] {
   return result;
 }
 
+export type VestedToDate = {
+  shares: number;
+  total: number;
+  // Vested share of the whole portfolio, 0-1. Zero when nothing is granted.
+  fraction: number;
+};
+
+/**
+ * How much of one series has vested as of `today` (an ISO date).
+ *
+ * `vestingDay` is the day of the month its tranches land on: with a real day,
+ * a tranche later this month than today hasn't happened yet. Pass 0 for a
+ * dayless series — an aggregate of grants with different vesting days can only
+ * be resolved to the month.
+ */
+export function vestedSeriesToDate(
+  columns: CombinedColumn[],
+  series: Series,
+  vestingDay: number,
+  today: string
+): VestedToDate {
+  const total = series.cumulativeShares.length
+    ? Math.max(...series.cumulativeShares)
+    : 0;
+  const currentAbs = absoluteMonth(today);
+  if (total <= 0 || currentAbs === null || columns.length === 0) {
+    return { shares: 0, total, fraction: 0 };
+  }
+  const todayDay = dayOfMonth(today);
+  const vestedByToday = (abs: number) =>
+    abs < currentAbs ||
+    (abs === currentAbs && (vestingDay <= 0 || vestingDay <= todayDay));
+
+  // The most recent month that actually vested shares, on or before today.
+  let shares = 0;
+  columns.forEach((col, i) => {
+    if (vestedByToday(col.absMonth) && series.monthlyShares[i] > 0) {
+      shares = series.cumulativeShares[i];
+    }
+  });
+  // Past the end of the schedule everything has vested, even if the loop found
+  // no vesting month (a schedule whose tranches are all zero-share).
+  if (columns[columns.length - 1].absMonth < currentAbs) shares = total;
+
+  return { shares, total, fraction: shares / total };
+}
+
+/**
+ * How much of every grant, combined, has vested as of `today`.
+ *
+ * Resolution is the month, matching the Gantt chart's "All grants" row: that
+ * row aggregates grants with different vesting days, so it can't be
+ * day-accurate the way a single grant's row is. Both figures appear on the same
+ * page, so they use the same rule rather than disagreeing by a tranche for part
+ * of each month.
+ */
+export function vestedToDate(
+  schedule: CombinedSchedule,
+  today: string
+): VestedToDate {
+  return vestedSeriesToDate(schedule.columns, schedule.totals, 0, today);
+}
+
+/** Vested-to-date per grant, keyed by grant id. Day-accurate per grant. */
+export function vestedByGrant(
+  schedule: CombinedSchedule,
+  today: string
+): Record<string, VestedToDate> {
+  const out: Record<string, VestedToDate> = {};
+  schedule.grants.forEach((g) => {
+    out[g.id] = vestedSeriesToDate(schedule.columns, g, g.vestingDay, today);
+  });
+  return out;
+}
+
 export function buildCombinedSchedule(
   inputs: CombinedInputs
 ): CombinedSchedule {

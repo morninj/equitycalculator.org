@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatShares } from "@/lib/format";
+import { formatPct1, formatShares } from "@/lib/format";
 import { todayISO } from "@/lib/grants";
 import type { CombinedSchedule } from "@/lib/schedule";
 import {
@@ -15,9 +15,6 @@ import {
 // captions fit — a percentage gap alone collides once the chart gets narrow.
 const CHAR_PX = 6.6;
 const LABEL_PAD = 8;
-
-// Vested fraction as a percent rounded to one decimal (e.g. "54.2%").
-const formatPct1 = (fraction: number) => `${(fraction * 100).toFixed(1)}%`;
 
 // Days in the Gregorian month of an absolute-month index (year*12 + month).
 const daysInMonth = (abs: number) => {

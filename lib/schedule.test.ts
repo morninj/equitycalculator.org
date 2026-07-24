@@ -3,6 +3,8 @@ import {
   annualEquityByYear,
   buildCombinedSchedule,
   type CombinedGrantInput,
+  vestedByGrant,
+  vestedToDate,
 } from "./schedule";
 
 const timeBased = (
@@ -207,4 +209,95 @@ test("annual equity is empty when there is no schedule", () => {
     grants: [timeBased({ startDate: "" })],
   });
   expect(annualEquityByYear(s)).toEqual([]);
+});
+
+// --- vestedToDate -----------------------------------------------------------
+
+// A 4-year monthly grant with a 1-year/25% cliff starting 2022-04-01: the cliff
+// lands 2023-04, and the schedule runs out 2026-03.
+const vestingSchedule = () =>
+  buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased()],
+  });
+
+test("nothing has vested before the cliff", () => {
+  const v = vestedToDate(vestingSchedule(), "2023-03-15");
+  expect(v.shares).toBe(0);
+  expect(v.fraction).toBe(0);
+  expect(v.total).toBe(50000);
+});
+
+test("the cliff counts once its month arrives", () => {
+  const v = vestedToDate(vestingSchedule(), "2023-04-20");
+  expect(v.shares).toBe(12500);
+  expect(v.fraction).toBeCloseTo(0.25, 6);
+});
+
+test("vesting accumulates month by month after the cliff", () => {
+  const v = vestedToDate(vestingSchedule(), "2024-04-01");
+  // A year past the cliff: half of a four-year schedule.
+  expect(v.fraction).toBeCloseTo(0.5, 2);
+  expect(v.shares).toBeGreaterThan(24000);
+  expect(v.shares).toBeLessThan(26000);
+});
+
+test("everything has vested once the schedule is over", () => {
+  const v = vestedToDate(vestingSchedule(), "2030-01-01");
+  expect(v.shares).toBe(50000);
+  expect(v.fraction).toBe(1);
+});
+
+test("vestedToDate combines several grants", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    // The milestone vests in full on 2023-01-01; the time-based grant's cliff
+    // hasn't landed yet, so only the milestone counts.
+    grants: [timeBased(), milestone()],
+  });
+  const v = vestedToDate(s, "2023-02-01");
+  expect(v.total).toBe(60000);
+  expect(v.shares).toBe(10000);
+  expect(v.fraction).toBeCloseTo(1 / 6, 6);
+});
+
+test("vestedToDate is zero for an empty or dateless schedule", () => {
+  const empty = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ startDate: "" })],
+  });
+  expect(vestedToDate(empty, "2024-01-01")).toEqual({
+    shares: 0,
+    total: 0,
+    fraction: 0,
+  });
+  // An unparseable "today" can't place the schedule, so nothing is claimed.
+  expect(vestedToDate(vestingSchedule(), "").fraction).toBe(0);
+});
+
+test("vestedByGrant reports each grant separately", () => {
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased(), milestone()],
+  });
+  const v = vestedByGrant(s, "2023-05-01");
+  // The milestone vested in full on 2023-01-01.
+  expect(v.m1.fraction).toBe(1);
+  expect(v.m1.shares).toBe(10000);
+  // The time-based grant is one month past its 25% cliff.
+  expect(v.g1.total).toBe(50000);
+  expect(v.g1.fraction).toBeGreaterThan(0.25);
+  expect(v.g1.fraction).toBeLessThan(0.28);
+});
+
+test("a tranche later this month than today hasn't vested yet", () => {
+  // Tranches land on the 16th of each month.
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ startDate: "2022-04-16" })],
+  });
+  const before = vestedByGrant(s, "2023-04-15").g1;
+  const onTheDay = vestedByGrant(s, "2023-04-16").g1;
+  expect(before.shares).toBe(0);
+  expect(onTheDay.shares).toBe(12500);
 });

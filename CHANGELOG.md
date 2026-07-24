@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.10.0]
+
+- New Tools action, **"Import data"**. It opens a dialog with a prompt you copy into ChatGPT, Claude, or any other assistant along with your equity export — a Carta stakeholder ownership report (Stakeholder detail page > Download > Export stakeholder ownership report), a Pulley or Shareworks export, or a grant notice PDF. Paste the JSON it gives you back into the dialog, or load a `.json` file exported from here, and the whole calculator fills in. Pasting the assistant's entire reply works; the JSON is picked out of the code fence.
+- The import prompt never invents figures. Anything your export doesn't contain is left out rather than filled with a plausible-looking default, and the assistant lists what it omitted.
+- Settings an import couldn't supply — preferred price per share, fully diluted share count — are highlighted in yellow and labelled **"(please verify)"** until you enter the real number, so a placeholder never quietly drives every valuation on the page. The company post-money valuation isn't flagged: it's calculated from the other two.
+- An import can supply a **company valuation** instead of a preferred price per share. The three figures are linked (valuation = price × fully diluted shares), so any two determine the third.
+- New Tools action, **"Share a link"**, and your data no longer rides in the address bar as you type. The URL stays clean until you ask for a link; the dialog shows the full link, a copy button, and the same confidentiality notice the PDF report carries. Opening someone's shared link still restores it, and the link is dropped from your address bar on your first edit so you can't accidentally re-share their figures instead of yours.
+- A short **intro panel** at the top of the page says what the tool does, that nothing is transmitted, and offers a direct link into the import dialog.
+- The grants panel footer has a fourth figure, **"Amount vested"** — the percentage of all grants vested as of today, matching the "All grants" row of the vesting chart.
+- Report: the grants table has a **"Vested"** column showing each grant's vested percentage to two decimals.
+- **Grantee name** moved out of Settings and into the "Stock option grants" panel header, beside "+ Add grant" — it labels the whole set of grants, not the company-wide terms.
+- The export buttons read **"Export data as JSON/Excel"** (was "Export all data as"), and the value calculation method reads **"Preferred PPS minus strike price"** (was "−"), on the page and in the Excel export.
+- The confidentiality notice on the report and the share link now ends "Do not share it without company permission."
+- Spacing and alignment polish: collapsed panel headings, the intro and import-confirmation boxes, the "Remember settings" row, and the vesting cadence input and dropdown are all optically centred rather than mathematically centred.
+
 ## [0.9.1]
 
 - Report: the grants table's Duration column spells out the unit — **"4 years"** instead of "4y" (and "1 year" for a single year). The column header is wider than the value, so nothing reflows.
