@@ -25,6 +25,16 @@ export function formatValue(n: number): string {
 
 // Ownership percentages: up to four decimals so tiny stakes stay meaningful
 // (e.g. "0.0417%") without trailing noise on round numbers ("2%").
+/** A vested fraction as a percent rounded to one decimal (e.g. "54.2%"). */
+export function formatPct1(fraction: number): string {
+  return `${(fraction * 100).toFixed(1)}%`;
+}
+
+/** A vested fraction as a percent rounded to two decimals (e.g. "54.17%"). */
+export function formatPct2(fraction: number): string {
+  return `${(fraction * 100).toFixed(2)}%`;
+}
+
 export function formatPercent(n: number): string {
   return n.toLocaleString("en-US", {
     style: "percent",

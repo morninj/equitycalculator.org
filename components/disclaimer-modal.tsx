@@ -24,7 +24,7 @@ export function DisclaimerModal() {
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
-      <div className="modal">
+      <div className="modal modal--disclaimer">
         <DisclaimerText />
         <button
           type="button"

@@ -6,19 +6,26 @@
 
 import { DisclaimerText } from "@/components/disclaimer-text";
 import { DEFAULT_CASH } from "@/components/annual-compensation";
+import { confidentialNotice } from "@/lib/confidential";
 import {
   formatCadence,
   formatDuration,
   type Grant,
   type Options,
 } from "@/lib/grants";
-import type { AnnualEquity } from "@/lib/schedule";
+import type { AnnualEquity, VestedToDate } from "@/lib/schedule";
 import {
   dilutionPercents,
   type HypotheticalMatrix,
   retainedFraction,
 } from "@/lib/hypothetical";
-import { formatCompact, formatPercent, formatShares, formatValue } from "@/lib/format";
+import {
+  formatCompact,
+  formatPct2,
+  formatPercent,
+  formatShares,
+  formatValue,
+} from "@/lib/format";
 
 // A plain-language note printed under the summary table explaining how share
 // value was calculated, keyed by the user's valuation-method selection.
@@ -52,6 +59,9 @@ type Props = {
   // Per-column dilution %, keyed by multiplier (same map the form holds); used to
   // haircut the future equity values, matching the on-page table.
   dilutionByMultiplier: Record<string, string>;
+  // Vested-to-date per grant, keyed by grant id (see `vestedByGrant`). Computed
+  // by the form so the report doesn't have to re-derive "today".
+  vested: Record<string, VestedToDate>;
   // Human-readable generation date, filled in on the client after mount.
   generatedDate: string;
 };
@@ -67,8 +77,13 @@ export function ReportDocument({
   cashByYear,
   hypothetical,
   dilutionByMultiplier,
+  vested,
   generatedDate,
 }: Props) {
+  // A grant with no valid dates yet has no series in the schedule, so it has no
+  // entry here — nothing has vested.
+  const vestedFraction = (id: string) => vested[id]?.fraction ?? 0;
+
   // Dilution % per scenario column and the fraction of value it leaves behind.
   const dilPercents = dilutionPercents(
     hypothetical.multipliers,
@@ -98,9 +113,7 @@ export function ReportDocument({
           <tr>
             <td>
               <div className="report-confidential">
-                This report contains highly sensitive and confidential
-                information. Do not share it without permission from the
-                company.
+                {confidentialNotice("report")}
               </div>
             </td>
           </tr>
@@ -174,6 +187,7 @@ export function ReportDocument({
                       <th scope="col" className="col-text">Cliff</th>
                       <th scope="col" className="col-text">Duration</th>
                       <th scope="col" className="col-text">Vesting</th>
+                      <th scope="col">Vested</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -188,6 +202,7 @@ export function ReportDocument({
                           <td className="col-text">—</td>
                           <td className="col-text">—</td>
                           <td className="col-text">—</td>
+                          <td>{formatPct2(vestedFraction(g.id))}</td>
                         </tr>
                       ) : (
                         <tr key={g.id}>
@@ -210,6 +225,7 @@ export function ReportDocument({
                               g.vestingCadenceUnit
                             )}
                           </td>
+                          <td>{formatPct2(vestedFraction(g.id))}</td>
                         </tr>
                       )
                     )}

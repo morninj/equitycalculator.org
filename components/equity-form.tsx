@@ -11,14 +11,29 @@ import {
   CADENCE_UNIT_MONTHS,
   defaultOptions,
   type Grant,
-  hydrateGrant,
   isValueMethod,
   makeGrant,
   type Options,
   todayISO,
 } from "@/lib/grants";
-import { annualEquityByYear, buildCombinedSchedule } from "@/lib/schedule";
 import {
+  decodeStateQuery,
+  defaultFormState,
+  encodeStateQuery,
+  EXPORT_FORMAT_VERSION,
+  type FormState,
+  type SettingKey,
+} from "@/lib/form-state";
+import { ImportModal } from "@/components/import-modal";
+import { ShareModal } from "@/components/share-modal";
+import {
+  annualEquityByYear,
+  buildCombinedSchedule,
+  vestedByGrant,
+  vestedToDate,
+} from "@/lib/schedule";
+import {
+  formatPct1,
   formatPercent,
   formatShares,
   formatValue,
@@ -45,83 +60,11 @@ import {
 import { sheetsToXlsx } from "@/lib/xlsx";
 import { ReportDocument } from "@/components/report-document";
 
-// Default multiplier for the editable custom (rightmost) column.
-const DEFAULT_CUSTOM_MULTIPLIER = "50";
-
-type FormState = {
-  options: Options;
-  grants: Grant[];
-  // Editable cash compensation per calendar year (keyed by year); missing
-  // years default to DEFAULT_CASH.
-  cashByYear: Record<string, string>;
-  // Editable dilution percentage per hypothetical column (keyed by multiplier);
-  // missing columns default to DEFAULT_DILUTION.
-  dilutionByMultiplier: Record<string, string>;
-  // Multiplier for the editable custom (rightmost) hypothetical column.
-  customMultiplier: string;
-};
-
-const defaultState: FormState = {
-  options: defaultOptions,
-  grants: [makeGrant("ES-1")],
-  cashByYear: {},
-  dilutionByMultiplier: {},
-  customMultiplier: DEFAULT_CUSTOM_MULTIPLIER,
-};
-
-// The whole form state is mirrored into this query-string param so a URL fully
-// captures the inputs (shareable, survives reload).
-const QS_KEY = "s";
-
-function decodeState(search: string): FormState | null {
-  try {
-    const raw = new URLSearchParams(search).get(QS_KEY);
-    if (!raw) return null;
-    const obj = JSON.parse(raw);
-    if (!obj || typeof obj !== "object") return null;
-    const grants = Array.isArray(obj.grants)
-      ? obj.grants.map((g: Partial<Grant>) => hydrateGrant(g))
-      : [];
-    if (grants.length === 0) return null;
-    return {
-      options: {
-        name: String(obj.options?.name ?? defaultOptions.name),
-        preferredPricePerShare: String(
-          obj.options?.preferredPricePerShare ??
-            defaultOptions.preferredPricePerShare
-        ),
-        fullyDilutedShares: String(
-          obj.options?.fullyDilutedShares ??
-            defaultOptions.fullyDilutedShares
-        ),
-        valueMethod: isValueMethod(obj.options?.valueMethod)
-          ? obj.options.valueMethod
-          : defaultOptions.valueMethod,
-      },
-      grants,
-      cashByYear:
-        obj.cashByYear && typeof obj.cashByYear === "object"
-          ? obj.cashByYear
-          : {},
-      dilutionByMultiplier:
-        obj.dilutionByMultiplier &&
-        typeof obj.dilutionByMultiplier === "object"
-          ? obj.dilutionByMultiplier
-          : {},
-      customMultiplier: String(
-        obj.customMultiplier ?? DEFAULT_CUSTOM_MULTIPLIER
-      ),
-    };
-  } catch {
-    return null;
-  }
-}
-
 export function EquityForm() {
-  const [state, setState] = useState<FormState>(defaultState);
+  const [state, setState] = useState<FormState>(defaultFormState);
 
   // Which panels are collapsed, keyed by a stable panel id. Empty = all open.
-  // Purely a view preference, so it stays out of the URL-mirrored form state.
+  // Purely a view preference, so it stays out of the shareable form state.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const toggle = (id: string) =>
     setCollapsed((c) => ({ ...c, [id]: !c[id] }));
@@ -131,9 +74,41 @@ export function EquityForm() {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
-  // Generation date stamped onto the printable PDF report. Set after mount to
-  // keep it out of SSR (avoids a server/client "today" hydration mismatch).
+  // The import dialog, and the confirmation banner shown at the top of the page
+  // after it succeeds. Import failures are reported inside the dialog, next to
+  // the JSON that caused them.
+  const [importOpen, setImportOpen] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
+
+  // The share link, built on demand from the current state. Held in state (not
+  // computed during render) because it needs window.location, which doesn't
+  // exist during the server render.
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  function openShare() {
+    const { origin, pathname } = window.location;
+    setShareUrl(`${origin}${pathname}?${encodeStateQuery(state)}`);
+  }
+
+  // Settings an import didn't supply, so they're showing this app's own
+  // placeholder rather than the user's real figures. Every valuation on the
+  // page hangs off these, so they're marked until the user touches them.
+  const [unsetSettings, setUnsetSettings] = useState<Set<string>>(new Set());
+  const needsAttention = (field: string) => unsetSettings.has(field);
+  function clearAttention(field: string) {
+    setUnsetSettings((s) => {
+      if (!s.has(field)) return s;
+      const next = new Set(s);
+      next.delete(field);
+      return next;
+    });
+  }
+
+  // Today, in two forms: the long date stamped onto the printable report, and
+  // the ISO date the vesting-progress figure is measured against. Both are set
+  // after mount to keep "today" out of SSR (the server's date would disagree
+  // with the client's and trip a hydration mismatch).
   const [reportDate, setReportDate] = useState("");
+  const [mountedToday, setMountedToday] = useState("");
   useEffect(() => {
     setReportDate(
       new Date().toLocaleDateString("en-US", {
@@ -142,6 +117,7 @@ export function EquityForm() {
         day: "numeric",
       })
     );
+    setMountedToday(todayISO());
   }, []);
 
   function moveGrant(from: number, to: number) {
@@ -160,9 +136,9 @@ export function EquityForm() {
     setOverIndex(null);
   }
 
-  // Set once the user changes anything on the page. Both the URL mirror and the
-  // localStorage autosave hold off until it flips, so a plain page load never
-  // writes anywhere.
+  // Set once the user changes anything on the page. The localStorage autosave
+  // and the stale-link cleanup below both hold off until it flips, so a plain
+  // page load never writes anywhere.
   const userEdited = useRef(false);
 
   // Opt-in persistence of the company settings to localStorage (off unless the
@@ -179,7 +155,7 @@ export function EquityForm() {
     if (saved) setSaveSettings(true);
     // A shared URL encodes the sender's settings deliberately, so it wins over
     // whatever this browser has saved.
-    const fromUrl = decodeState(window.location.search);
+    const fromUrl = decodeStateQuery(window.location.search);
     if (fromUrl) {
       setState(fromUrl);
       return;
@@ -230,22 +206,19 @@ export function EquityForm() {
     }
   }
 
-  // Mirror the full state into the URL, but only once the user has actually
-  // changed something. This keeps a clean, param-free URL on first load (and
-  // preserves an incoming shared URL untouched until it's edited).
+  // Nothing is written to the address bar as you type — the figures only leave
+  // this page when you ask for a link in Tools. An incoming shared link is left
+  // intact until the first edit, at which point it no longer describes what's on
+  // screen; dropping it then stops someone copying the address bar and sending
+  // the numbers they were given rather than the ones they're looking at.
   useEffect(() => {
-    if (!userEdited.current) return;
-    const params = new URLSearchParams();
-    params.set(QS_KEY, JSON.stringify(state));
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}?${params.toString()}`
-    );
+    if (!userEdited.current || !window.location.search) return;
+    window.history.replaceState(null, "", window.location.pathname);
   }, [state]);
 
   function updateOptions<K extends keyof Options>(field: K, value: Options[K]) {
     userEdited.current = true;
+    clearAttention(field);
     setState((s) => ({ ...s, options: { ...s.options, [field]: value } }));
   }
 
@@ -254,6 +227,9 @@ export function EquityForm() {
   // per share so the two stay consistent. Needs a nonzero share count to divide.
   function updateValuation(rawDigits: string) {
     userEdited.current = true;
+    // Typing a valuation answers the price question, since the price is solved
+    // from it. The share count it divides by keeps its own mark.
+    clearAttention("preferredPricePerShare");
     setState((s) => {
       const shares = Number(s.options.fullyDilutedShares);
       if (!shares) return s;
@@ -342,6 +318,7 @@ export function EquityForm() {
   // Download everything as a JSON file: the raw inputs (same shape mirrored into
   // the URL, so it can be pasted back into `?s=`) plus all the derived tables —
   // annual compensation, future-value matrix, and the full vesting schedule.
+  // The `inputs` block is what "Import data from JSON" reads back.
   function exportJson() {
     const cash = resolvedCashByYear();
     // Apply the per-column dilution haircut so the exported future values match
@@ -352,6 +329,7 @@ export function EquityForm() {
     );
     const retained = dilPercents.map(retainedFraction);
     const data = {
+      version: EXPORT_FORMAT_VERSION,
       inputs: state,
       calculated: {
         companyValuation,
@@ -411,6 +389,40 @@ export function EquityForm() {
     );
   }
 
+  // Apply state the import dialog has already parsed. Returns false when the
+  // user backs out at the confirmation, which tells the dialog to stay open.
+  function applyImport(imported: FormState, missing: SettingKey[]): boolean {
+    // Importing discards whatever is on the page, so confirm once the user has
+    // something of their own to lose. An untouched page has nothing at stake.
+    if (
+      userEdited.current &&
+      !window.confirm(
+        "Importing replaces everything currently in the calculator. Continue?"
+      )
+    ) {
+      return false;
+    }
+
+    userEdited.current = true;
+    setState(imported);
+    // Only the two independent settings are marked. The valuation is computed
+    // from them, so correcting either fixes it — marking it too would just be
+    // the same warning a third time.
+    setUnsetSettings(new Set(missing));
+    const n = imported.grants.length;
+    setImportMessage(
+      `Imported ${n} grant${n === 1 ? "" : "s"}.` +
+        (missing.length > 0
+          ? " Your data didn't include the marked settings below. The calculator is using placeholders until you fill them in."
+          : "")
+    );
+    // The success banner sits above the first panel and the imported figures
+    // start at the top of the page, but the Tools button that started this is
+    // near the bottom — so send the user back up to both.
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  }
+
   // Open the browser's print dialog over the print-only report (see
   // ReportDocument + the @media print styles). "Save as PDF" there produces the
   // formatted, paginated PDF.
@@ -446,6 +458,12 @@ export function EquityForm() {
   });
 
   const annual = annualEquityByYear(schedule);
+
+  // Portfolio-wide vesting progress for the grants footer. Uses `reportDate`'s
+  // sibling `todayISO()` only after mount for the same reason: "today" during
+  // the server render would disagree with the client's.
+  const vested = vestedToDate(schedule, mountedToday);
+  const vestedPerGrant = vestedByGrant(schedule, mountedToday);
 
   // Company valuation implied by the preferred price: preferred price per share
   // times the fully diluted share count. Derived, not an independent input.
@@ -493,6 +511,38 @@ export function EquityForm() {
   return (
     <>
     <div className="grant-form">
+      <section className="panel panel--intro">
+        <p className="app-intro">
+          This tool helps you model stock option grants. All data stays in your
+          browser; nothing is transmitted. You can{" "}
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => setImportOpen(true)}
+          >
+            import
+          </button>{" "}
+          grant data from platforms like Carta.
+        </p>
+      </section>
+
+      {/* A successful import scrolls here, so the confirmation leads the page
+          rather than sitting in Tools where the button was. Failures stay down
+          in Tools instead — retrying means using that same button again. */}
+      {importMessage && (
+        <div className="import-banner" role="status" aria-live="polite">
+          <span>{importMessage}</span>
+          <button
+            type="button"
+            className="import-banner__dismiss"
+            aria-label="Dismiss import confirmation"
+            onClick={() => setImportMessage(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <section
         className={`panel grants-panel${
           collapsed.grants ? " panel--collapsed" : ""
@@ -504,9 +554,24 @@ export function EquityForm() {
           collapsed={!!collapsed.grants}
           onToggle={() => toggle("grants")}
           action={
-            <button type="button" className="btn-add" onClick={addGrant}>
-              + Add grant
-            </button>
+            <div className="grants-actions">
+              {/* Whose grants these are. It labels the whole set rather than any
+                  one grant, so it rides in the panel header instead of taking a
+                  field row of its own above the cards. */}
+              <label className="grantee-field" htmlFor="optionsName">
+                <span>Grantee</span>
+                <input
+                  id="optionsName"
+                  type="text"
+                  value={options.name}
+                  placeholder="name"
+                  onChange={(e) => updateOptions("name", e.target.value)}
+                />
+              </label>
+              <button type="button" className="btn-add" onClick={addGrant}>
+                + Add grant
+              </button>
+            </div>
           }
         />
 
@@ -562,6 +627,14 @@ export function EquityForm() {
                   {formatValue(totalGrantCurrentValue)}
                 </span>
               </div>
+              <div className="grants-total-field">
+                <span className="grants-total-label">Amount vested</span>
+                <span className="grants-total-value">
+                  {/* "Today" only exists after mount, and 0.0% before it would
+                      be a wrong number rather than a missing one. */}
+                  {mountedToday ? formatPct1(vested.fraction) : "—"}
+                </span>
+              </div>
             </div>
           </>
         )}
@@ -578,7 +651,7 @@ export function EquityForm() {
         />
         {!collapsed.settings && (
         <div className="field-grid settings-grid">
-          <p>
+          <p className={needsAttention("preferredPricePerShare") ? "field-unset" : undefined}>
             <label htmlFor="preferredPricePerShare">
               Preferred price per share
             </label>
@@ -596,7 +669,7 @@ export function EquityForm() {
               />
             </span>
           </p>
-          <p>
+          <p className={needsAttention("fullyDilutedShares") ? "field-unset" : undefined}>
             <label htmlFor="fullyDilutedShares">
               Fully diluted share count
             </label>
@@ -645,18 +718,11 @@ export function EquityForm() {
                 )
               }
             >
-              <option value="net-strike">Preferred PPS − strike price</option>
+              <option value="net-strike">
+                Preferred PPS minus strike price
+              </option>
               <option value="preferred-only">Preferred PPS only</option>
             </select>
-          </p>
-          <p>
-            <label htmlFor="optionsName">Grantee name</label>
-            <input
-              id="optionsName"
-              type="text"
-              value={options.name}
-              onChange={(e) => updateOptions("name", e.target.value)}
-            />
           </p>
         </div>
         )}
@@ -724,14 +790,24 @@ export function EquityForm() {
         {!collapsed.tools && (
           <>
             <div className="tools-list">
+              <button
+                type="button"
+                className="btn-add"
+                onClick={() => setImportOpen(true)}
+              >
+                Import data
+              </button>
               <button type="button" className="btn-add" onClick={exportJson}>
-                Export all data as JSON
+                Export data as JSON
               </button>
               <button type="button" className="btn-add" onClick={exportExcel}>
-                Export all data as Excel
+                Export data as Excel
               </button>
               <button type="button" className="btn-add" onClick={exportPdf}>
                 Export report as PDF
+              </button>
+              <button type="button" className="btn-add" onClick={openShare}>
+                Share a link
               </button>
             </div>
             <div className="tools-option">
@@ -769,6 +845,17 @@ export function EquityForm() {
       </section>
     </div>
 
+    {importOpen && (
+      <ImportModal
+        onImport={applyImport}
+        onClose={() => setImportOpen(false)}
+      />
+    )}
+
+    {shareUrl && (
+      <ShareModal url={shareUrl} onClose={() => setShareUrl(null)} />
+    )}
+
     {/* Print-only report; a sibling of (not nested in) .grant-form so the print
         stylesheet can hide the form and still show the report. */}
     <ReportDocument
@@ -782,6 +869,7 @@ export function EquityForm() {
       cashByYear={cashByYear}
       hypothetical={hypothetical}
       dilutionByMultiplier={dilutionByMultiplier}
+      vested={vestedPerGrant}
       generatedDate={reportDate}
     />
     </>

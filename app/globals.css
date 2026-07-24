@@ -16,6 +16,13 @@
      vested tranches in the Gantt bars so each step reads apart subtly. */
   --accent-2: #3c9163;
   --accent-weak: #e7f1ea;
+  /* A light yellow marking a field that needs the user's attention (a setting an
+     import couldn't supply). Same hue as the schedule table's hover tint,
+     flattened to an opaque fill so it reads the same on any background. */
+  --attention: #fdf3d0;
+  /* The "please verify" call-out on those fields. Dark enough to clear WCAG AA
+     against both the panel and the --attention fill. */
+  --alert: #a8321f;
   /* A restrained blue at the same lightness as --accent, for chart series. */
   --accent-blue: #2f5aa8;
 
@@ -44,6 +51,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Off-screen but still focusable and clickable — used for the file input that
+   the "Import data from JSON" button stands in for. `display: none` would make
+   it unclickable in some browsers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---- Layout ---- */
 
 .app {
@@ -62,6 +84,76 @@ body {
   /* Matches the app's side padding so the gap between sections equals the gap
      from a section to the viewport edge. */
   margin-bottom: 20px;
+}
+
+/* One-paragraph orientation in the leading panel: what the tool is, where the
+   data goes, and a way in. Full-strength ink, since a headerless panel of muted
+   text reads as fine print to skip past. */
+/* The base .panel reserves extra bottom padding for panels that end in a table
+   or field grid. This one holds a single paragraph, so it gets its own padding.
+   Equal values still read bottom-heavy: a line box reserves more room under the
+   baseline (descender + half-leading) than above the cap height, so the last
+   line always sits ~1px high. The trimmed bottom cancels that. */
+.panel--intro {
+  padding: 12px 16px 11px;
+}
+
+.app-intro {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* Underlined at rest, not just on hover: it's the only link in a block of prose,
+   and the accent color alone is easy to read as emphasis rather than an action. */
+.app-intro .link-btn {
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+/* Import confirmation, above the first panel. Sized and spaced like a panel so
+   it reads as part of the stack, tinted with the existing accent pair (the same
+   one .btn-add uses) rather than a new "success" color. */
+.import-banner {
+  display: flex;
+  /* Centred, not baseline-aligned: the larger "x" glyph sits below the text's
+     baseline and stretched the row, leaving a deeper gap under the message than
+     above it. */
+  align-items: center;
+  gap: 10px;
+  background: var(--accent-weak);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  /* Matches the intro panel: same 13px body copy, same optically-balanced
+     padding, so the two stacked boxes read as a set rather than one being
+     chunkier. */
+  font-size: 13px;
+  padding: 12px 16px 11px;
+  margin-bottom: 20px;
+}
+
+/* The tick's own line box is taller than the text's and was stretching the row.
+   Pin it to the text's line height. */
+.import-banner::before {
+  content: "✓";
+  line-height: inherit;
+}
+
+/* Pushes the × to the trailing edge; a bare glyph, no button chrome. */
+.import-banner__dismiss {
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.import-banner__dismiss:hover {
+  color: var(--ink);
+  border-color: transparent;
 }
 
 /* The last panel's trailing margin would stack on top of the app's bottom
@@ -96,7 +188,10 @@ body {
    with its header evenly boxed. The whole box toggles it open. */
 .panel.panel--collapsed {
   padding-top: 14px;
-  padding-bottom: 14px;
+  /* 1px less than the top: a line box reserves more room under the baseline
+     (descender + half-leading) than above the cap height, so equal padding
+     leaves the heading sitting visibly high in the box. */
+  padding-bottom: 13px;
   cursor: pointer;
 }
 
@@ -164,13 +259,60 @@ h2 {
   overflow: hidden;
 }
 
-/* Settings reuses the gridlined field table but has 5 fields, so 5 columns fill
-   one row cleanly. Placed after the base rule (equal specificity) so it wins on
-   desktop; the narrower `.field-grid` media rules come later in the file and
-   take over below 640px. The 5th field spans the row's remainder at the 2-column
-   step so an odd count never leaves an empty gridline cell (see media query). */
+/* Settings reuses the gridlined field table but has 4 fields, so 4 columns fill
+   one row cleanly (and two even rows at the 2-column step, no dangling cell).
+   Placed after the base rule (equal specificity) so it wins on desktop; the
+   narrower `.field-grid` media rules come later in the file and take over below
+   640px. */
 .settings-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* The last column holds a select whose longest option ("Preferred PPS minus
+     strike price") is wider than the three numeric fields need, and a native
+     select clips rather than wraps. Give it a share and a quarter. */
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+}
+
+/* The grants panel header carries two controls: the grantee field and the add
+   button. They sit together at the right, so the header row owns their spacing. */
+.grants-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Grantee name, riding in the panel header. Deliberately quieter than a form
+   field — inline label, no filled cell, sized to a name — because it's one
+   optional label for the whole panel, not a figure the calculation depends on. */
+.grantee-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  /* The global `label` rule adds a 4px bottom margin for stacked form fields.
+     Here the label is inline with its input, and that margin would offset the
+     whole control 2px above the adjacent button. */
+  margin-bottom: 0;
+}
+
+/* Vertical padding matches the `button` rule (5px) so the field and "+ Add
+   grant" are the same height and share a baseline in the header row. */
+.grantee-field input {
+  width: 180px;
+  padding: 5px 7px;
+  font-size: 12px;
+  border-color: var(--line);
+}
+
+/* Only draws its border once it holds something or has focus, so an empty field
+   reads as an offer rather than an unanswered question. */
+.grantee-field input:placeholder-shown:not(:focus) {
+  background: transparent;
+  border-color: var(--line);
+}
+
+.grantee-field input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 .field-grid p {
@@ -182,6 +324,30 @@ h2 {
 /* Label sits tight above its input. */
 .field-grid label {
   margin-bottom: 3px;
+}
+
+/* A settings field an import left unset, so it's showing this app's placeholder
+   instead of the user's real figure. Filled yellow so it's unmissable — every
+   valuation on the page is computed from these. The mark clears as soon as the
+   field is edited. */
+.field-unset label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.field-unset label::after {
+  content: " (please verify)";
+  font-weight: 400;
+  color: var(--alert);
+}
+
+/* The bordered, filled box is the input itself for a plain field, but the
+   .money-input wrapper for a currency one (its inner input is borderless and
+   transparent). Mark whichever actually draws the box. */
+.field-unset > input,
+.field-unset .money-input {
+  background: var(--attention);
+  border-color: var(--line-strong);
 }
 
 /* A label paired with a "?" help affordance on one line. The row owns the
@@ -328,7 +494,7 @@ h2 {
    divided by hairlines (1px grid gaps over a line-colored background). */
 .grants-total {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 1px;
   margin: 16px -16px -16px;
   background: var(--line);
@@ -437,6 +603,13 @@ select {
   cursor: pointer;
   width: auto;
   min-width: 110px;
+  /* A native select's content box has a taller intrinsic minimum than a text
+     input's, so identical padding renders it ~2px taller — visible wherever the
+     two sit side by side ("Every 1 [Months]", Grant type next to its neighbours).
+     Trimming 1px per side makes them match. line-height doesn't: the UA minimum
+     wins over it. */
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 
 /* The "every N [unit]" cadence row reads as one line. */
@@ -566,12 +739,14 @@ button:hover {
   filter: brightness(0.95);
 }
 
-/* No focus ring on the primary button — it's autofocused when the modal opens
-   and the default outline reads as an unwanted blue border. (Trade-off: keyboard
-   users lose the focus indicator on this one control; it's also dismissable with
-   Enter, and it's the modal's only button.) */
-.btn-primary:focus,
-.btn-primary:focus-visible {
+/* No focus ring on the disclaimer modal's button — it's autofocused when the
+   modal opens and the default outline reads as an unwanted blue border.
+   (Trade-off: keyboard users lose the focus indicator on this one control; it's
+   also dismissable with Enter, and it's that modal's only button.) Scoped to
+   --disclaimer so the import dialog, which has several controls, keeps its
+   focus ring. */
+.modal--disclaimer .btn-primary:focus,
+.modal--disclaimer .btn-primary:focus-visible {
   outline: none;
   box-shadow: none;
   border-color: var(--accent);
@@ -616,6 +791,149 @@ button:hover {
 
 .modal .btn-primary {
   margin-top: 6px;
+}
+
+/* ---- Share dialog ---- */
+
+.modal--share {
+  max-width: 640px;
+}
+
+/* Full-width and monospace: a share link is long, and the user needs to see
+   they're copying the whole thing. */
+.share-url {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+}
+
+/* The same notice the printed report carries, given weight here because this is
+   the moment the data actually leaves the page. */
+.share-confidential {
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-weight: 700;
+}
+
+.modal--share .import-actions {
+  margin-top: 14px;
+}
+
+/* ---- Import dialog ---- */
+
+/* Wider than the disclaimer modal: it holds a long prompt and a JSON textarea,
+   both of which are unreadable at 560px. */
+.modal--import {
+  max-width: 760px;
+}
+
+/* Numbered steps carry the flow, so the numerals are part of the design rather
+   than a bullet to strip out. */
+.import-steps {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.import-steps > li {
+  margin-bottom: 22px;
+}
+
+.import-steps > li:last-child {
+  margin-bottom: 0;
+}
+
+/* The prompt itself: a scrollable, pre-wrapped block. Capped short so step 2
+   stays on screen — this is text to copy, not to read. */
+.import-prompt {
+  max-height: 150px;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+.import-textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+/* "You can also import a .json file" — prose, not a second call to action, so
+   the file picker reads as the secondary path it is. */
+.import-file {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* .link-btn defaults to 11px for the schedule's inline controls; here it sits
+   in a sentence and has to match the text around it. */
+.import-file .link-btn {
+  font-size: inherit;
+}
+
+.import-file__name {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Same no-new-color treatment as the Tools failure message. */
+.import-error {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Paired dialog actions. The base `button` rule is smaller than .btn-primary,
+   so without matching them here the secondary button sits shorter than the
+   primary beside it. */
+.import-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.import-actions button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.import-actions .btn-primary {
+  margin-top: 0;
+}
+
+.import-actions .btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.import-actions .btn-primary:disabled:hover {
+  filter: none;
 }
 
 /* ---- Vesting table ---- */
@@ -826,6 +1144,20 @@ thead th.col-current {
   gap: 8px;
 }
 
+/* Failure of the last JSON import, shown beside the Tools button that started
+   it. No new color token: it reads louder by weight and full-strength ink
+   rather than by turning red (see DESIGN.md). Success gets .import-banner. */
+.tools-message {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tools-message--error {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 /* Preference toggles below the action buttons. */
 .tools-option {
   display: flex;
@@ -840,6 +1172,17 @@ thead th.col-current {
   gap: 8px;
   cursor: pointer;
   color: var(--muted);
+  /* The global `label` rule adds a bottom margin for stacked form fields. Here
+     the label is one item in a centred row, and that margin makes its margin box
+     taller than its content, lifting the whole label off the row's centre. */
+  margin-bottom: 0;
+}
+
+/* .field-help is nudged up 2px for its main use, sitting above an input in the
+   settings grid. In this row it's beside the text, not above it, so the nudge
+   is what pulls it out of line. */
+.tools-option .field-help {
+  transform: none;
 }
 
 .checkbox-field input[type="checkbox"] {
@@ -1468,9 +1811,11 @@ thead th.col-current {
     margin-bottom: 14px;
   }
 
-  /* Bleed to the panel's mobile padding so the footer stays flush at the edges. */
+  /* Bleed to the panel's mobile padding so the footer stays flush at the edges.
+     Four columns of wrapped labels are unreadable on a phone, so pair them up. */
   .grants-total {
     margin: 16px -12px -14px;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   /* Five monospace columns can't fit a phone; drop to two so labels and inputs
@@ -1488,10 +1833,16 @@ thead th.col-current {
     grid-column: 1 / -1;
   }
 
-  /* Settings has 5 fields; in the 2-column layout the odd last one would leave
-     an empty gridline cell, so span it across the row. */
-  .settings-grid p:last-child {
-    grid-column: 1 / -1;
+  /* Settings' 4 fields divide evenly into the 2-column layout, so nothing needs
+     to span. The header's two controls stack instead of crowding the title. */
+  .grants-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .grantee-field input {
+    width: 120px;
   }
 
   /* The totals cell spans the row so no empty cell dangles when an odd field

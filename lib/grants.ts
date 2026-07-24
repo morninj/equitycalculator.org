@@ -32,6 +32,14 @@ export function formatDuration(value: string): string {
 
 export type GrantType = "time-based" | "milestone";
 
+export function isGrantType(v: unknown): v is GrantType {
+  return v === "time-based" || v === "milestone";
+}
+
+export function isCadenceUnit(v: unknown): v is CadenceUnit {
+  return v === "months" || v === "quarters" || v === "years";
+}
+
 export type Grant = {
   id: string;
   name: string;
@@ -112,9 +120,40 @@ export function makeGrant(name: string, date = ""): Grant {
   };
 }
 
-// Rebuild a grant from persisted/partial data, filling any missing fields from
-// the defaults and assigning a fresh id (ids are ephemeral React keys).
-export function hydrateGrant(data: Partial<Grant>): Grant {
-  const base = makeGrant(typeof data.name === "string" ? data.name : "ES-1");
-  return { ...base, ...data, id: base.id };
+// Every editable grant field is a string (they're all bound to inputs), so a
+// number from hand-written JSON is accepted and coerced; anything else — null,
+// an object, a boolean — falls back to the default for that field.
+function str(value: unknown, fallback: string): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return fallback;
+}
+
+// Rebuild a grant from persisted/partial/untrusted data, filling any missing or
+// unusable field from the defaults and assigning a fresh id (ids are ephemeral
+// React keys). Input is `unknown` because it can come from a shared URL or an
+// imported file, not just from our own serializer.
+export function hydrateGrant(data: unknown): Grant {
+  const d = (data && typeof data === "object" ? data : {}) as Record<
+    string,
+    unknown
+  >;
+  const base = makeGrant(typeof d.name === "string" ? d.name : "ES-1");
+  return {
+    ...base,
+    totalShares: str(d.totalShares, base.totalShares),
+    strikePrice: str(d.strikePrice, base.strikePrice),
+    // The two enums are validated rather than coerced: an unrecognized cadence
+    // unit would otherwise reach the schedule math as NaN months.
+    grantType: isGrantType(d.grantType) ? d.grantType : base.grantType,
+    vestingStartDate: str(d.vestingStartDate, base.vestingStartDate),
+    vestingCliffMonths: str(d.vestingCliffMonths, base.vestingCliffMonths),
+    vestingCliffPercent: str(d.vestingCliffPercent, base.vestingCliffPercent),
+    vestingDurationYears: str(d.vestingDurationYears, base.vestingDurationYears),
+    vestingCadenceValue: str(d.vestingCadenceValue, base.vestingCadenceValue),
+    vestingCadenceUnit: isCadenceUnit(d.vestingCadenceUnit)
+      ? d.vestingCadenceUnit
+      : base.vestingCadenceUnit,
+    milestoneDate: str(d.milestoneDate, base.milestoneDate),
+  };
 }
