@@ -223,6 +223,25 @@ export function vestedToDate(
   return vestedSeriesToDate(schedule.columns, schedule.totals, 0, today);
 }
 
+/**
+ * Portfolio-wide vested-to-date for the grants footer, built from the
+ * day-accurate per-grant figures so it never counts a tranche before its
+ * vesting day. The fraction is measured against `totalShares` (every grant,
+ * dated or not), so it agrees with the footer's total share count instead of
+ * reading 100% while an undated grant hasn't started vesting.
+ */
+export function portfolioVested(
+  perGrant: Record<string, VestedToDate>,
+  totalShares: number
+): VestedToDate {
+  const shares = Object.values(perGrant).reduce((sum, v) => sum + v.shares, 0);
+  return {
+    shares,
+    total: totalShares,
+    fraction: totalShares > 0 ? shares / totalShares : 0,
+  };
+}
+
 /** Vested-to-date per grant, keyed by grant id. Day-accurate per grant. */
 export function vestedByGrant(
   schedule: CombinedSchedule,

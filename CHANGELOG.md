@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.3]
+
+- The grants panel footer's **"Amount vested"** figure now shows the vested share count alongside the percentage — e.g. **"368,017 (20.8%)"**.
+- "Amount vested" is now day-accurate: a tranche due later this month no longer counts as vested until its day arrives, so the footer agrees with each grant's own vested figure and the report. (The vesting chart's "All grants" row still resolves to the month, so the two can differ by a tranche for part of a month.)
+- "Amount vested" is now measured against the **total share count for all grants** shown beside it, so a grant without a start date yet no longer makes the rest read as 100% vested.
+
 ## [0.10.2]
 
 - The intro panel reorders and rewrites its last line. It now reads "This tool helps you model stock option grants. You can **import** grant data from platforms like Carta. All data stays in your browser; nothing is transmitted. It's **open source**." — with "open source" linking to the project's GitHub repository.

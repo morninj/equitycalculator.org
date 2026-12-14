@@ -3,6 +3,7 @@ import {
   annualEquityByYear,
   buildCombinedSchedule,
   type CombinedGrantInput,
+  portfolioVested,
   vestedByGrant,
   vestedToDate,
 } from "./schedule";
@@ -300,4 +301,37 @@ test("a tranche later this month than today hasn't vested yet", () => {
   const onTheDay = vestedByGrant(s, "2023-04-16").g1;
   expect(before.shares).toBe(0);
   expect(onTheDay.shares).toBe(12500);
+});
+
+// --- portfolioVested --------------------------------------------------------
+
+test("portfolioVested is day-accurate: a tranche later this month hasn't vested", () => {
+  // Cliff lands 2023-04-15; on 2023-04-03 the month-resolution total would
+  // already count it, but the footer must not.
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased({ startDate: "2022-04-15" })],
+  });
+  expect(vestedToDate(s, "2023-04-03").shares).toBe(12500);
+  const before = portfolioVested(vestedByGrant(s, "2023-04-03"), 50000);
+  expect(before.shares).toBe(0);
+  const after = portfolioVested(vestedByGrant(s, "2023-04-15"), 50000);
+  expect(after.shares).toBe(12500);
+  expect(after.fraction).toBeCloseTo(0.25, 6);
+});
+
+test("portfolioVested measures against every grant, dated or not", () => {
+  // One grant fully vested, one with no start date yet: half, not 100%.
+  const s = buildCombinedSchedule({
+    preferredPricePerShare: 5,
+    grants: [timeBased(), timeBased({ id: "undated", startDate: "" })],
+  });
+  const v = portfolioVested(vestedByGrant(s, "2030-01-01"), 100000);
+  expect(v.shares).toBe(50000);
+  expect(v.total).toBe(100000);
+  expect(v.fraction).toBeCloseTo(0.5, 6);
+});
+
+test("portfolioVested is zero when nothing is granted", () => {
+  expect(portfolioVested({}, 0)).toEqual({ shares: 0, total: 0, fraction: 0 });
 });
