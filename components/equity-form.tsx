@@ -29,8 +29,8 @@ import { ShareModal } from "@/components/share-modal";
 import {
   annualEquityByYear,
   buildCombinedSchedule,
+  portfolioVested,
   vestedByGrant,
-  vestedToDate,
 } from "@/lib/schedule";
 import {
   formatPct1,
@@ -462,7 +462,6 @@ export function EquityForm() {
   // Portfolio-wide vesting progress for the grants footer. Uses `reportDate`'s
   // sibling `todayISO()` only after mount for the same reason: "today" during
   // the server render would disagree with the client's.
-  const vested = vestedToDate(schedule, mountedToday);
   const vestedPerGrant = vestedByGrant(schedule, mountedToday);
 
   // Company valuation implied by the preferred price: preferred price per share
@@ -477,6 +476,7 @@ export function EquityForm() {
     (sum, g) => sum + (Number(g.totalShares) || 0),
     0
   );
+  const vested = portfolioVested(vestedPerGrant, totalGrantShares);
   const fdSharesTotal = Number(options.fullyDilutedShares) || 0;
   const totalGrantFdFraction =
     fdSharesTotal > 0 ? totalGrantShares / fdSharesTotal : 0;
@@ -641,7 +641,9 @@ export function EquityForm() {
                 <span className="grants-total-value">
                   {/* "Today" only exists after mount, and 0.0% before it would
                       be a wrong number rather than a missing one. */}
-                  {mountedToday ? formatPct1(vested.fraction) : "—"}
+                  {mountedToday
+                    ? `${formatShares(vested.shares)} (${formatPct1(vested.fraction)})`
+                    : "—"}
                 </span>
               </div>
             </div>
